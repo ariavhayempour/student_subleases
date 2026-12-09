@@ -23,7 +23,7 @@ export function LocalTime({ iso, className, dateOnly = false }: LocalTimeProps) 
   const text = dateOnly ? localDay.format(new Date(iso)) : formatMessageTime(iso);
   return (
     <time dateTime={iso} className={className}>
-      {mounted ? text : ' '}
+      {mounted ? text : '\u00a0'}
     </time>
   );
 }
