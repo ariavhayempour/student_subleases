@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <StaticPage title="Privacy Policy" lastUpdated="November 4, 2026">
+    <StaticPage title="Privacy Policy" lastUpdated="December 9, 2026">
       <p>
         This policy explains what {APP_NAME} collects, who can see it, and how you can delete it. We
-        do not sell your information, show ads, or use third-party analytics.
+        do not sell your information, show ads, or use advertising trackers.
       </p>
 
       <h2>What we collect</h2>
@@ -82,7 +82,10 @@ export default function PrivacyPage() {
       <ul>
         <li>Clerk: sign-in and account management.</li>
         <li>Supabase: database, photo storage, and live message delivery.</li>
-        <li>Vercel: website hosting.</li>
+        <li>
+          Vercel: website hosting and anonymous visit statistics (pages viewed, referrer, country,
+          operating system, browser, and device type; no cookies).
+        </li>
         <li>
           Mapbox: maps and address search. When you type an address while posting, it is sent to
           Mapbox to find matching places.
