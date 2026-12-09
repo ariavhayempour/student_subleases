@@ -24,9 +24,18 @@ in `lib/reserved-slugs.ts`, so no school can take them.
 **Policy copy** covers what the spec requires the Terms and Privacy Policy to disclose, and the
 owner chose an 18+ minimum age. The copy is a plain-language draft, not legal advice: have it
 reviewed before launch, and update the "Last updated" date with every change. When behaviour changes
-(what is stored, who sees it, what deletion removes, which providers are used), update
+(what is stored, who sees it, who it is shared with, what deletion removes), update
 `app/privacy/page.tsx` in the same PR. The safety tip and the "Deleted user" label are read from
 `lib/messaging-options.ts` so they match the messaging UI.
+
+**Required privacy-policy disclosures.** California's CalOPPA (Bus. & Prof. Code § 22575) and
+Delaware's DOPPA (6 Del. C. § 1205C) require the policy to list the categories of information
+collected and the categories of third parties it is shared with (categories, not vendor names),
+describe how users update their information, describe how policy changes are announced, give an
+effective date, say how the site responds to Do Not Track, and say whether other parties may collect
+information across websites. `tests/app/privacy.test.ts` checks that each section is present. The
+CCPA does not apply at current scale (its thresholds are about $26.6M revenue, or buying, selling, or
+sharing data on 100,000+ California consumers); revisit if either changes.
 
 ## Canonical URLs
 
@@ -60,7 +69,7 @@ it links to the current school (`header-brand.tsx`, via Clerk `useAuth`).
 
 - Page titles use the template `%s · APP_NAME`; the landing sets an absolute title.
 - Vercel Web Analytics (`<Analytics />` from `@vercel/analytics/next`) is mounted in the root
-  layout. The Privacy Policy names it under Vercel; keep its field list in step with Vercel's analytics
+  layout. The Privacy Policy lists its fields under "Technical"; keep them in step with Vercel's analytics
   docs (`tests/app/privacy.test.ts`).
 - `app/favicon.ico` and `app/apple-icon.png` (Apple touch icon) are file-convention icons; the
   proxy matcher skips them (see `auth.md`).
@@ -113,7 +122,7 @@ access key. No server code, dependency, or environment variable is involved.
   hCaptcha script instead.
 - **Failures:** network errors, HTTP 429, non-JSON responses, and `success: false` all show an
   inline error; the form keeps what was typed.
-- **Privacy:** Web3Forms and hCaptcha are listed as providers in the Privacy Policy.
+- **Privacy:** the Privacy Policy lists what the contact form collects (name, email, message).
 - **Abuse reports** go through the in-app Report options, not this form; the page says so.
 
 ## robots.txt and sitemap.xml

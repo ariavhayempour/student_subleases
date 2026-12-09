@@ -10,4 +10,18 @@ describe('Privacy Policy', () => {
     );
     expect(html).not.toContain('third-party analytics');
   });
+
+  it('covers the disclosures California and Delaware privacy-policy laws require', () => {
+    const html = renderToString(PrivacyPage());
+    for (const heading of [
+      'What we collect',
+      'Who we share it with',
+      'Tracking across websites',
+      'Updating your information',
+      'Changes',
+    ]) {
+      expect(html).toContain(`<h2>${heading}</h2>`);
+    }
+    expect(html).toContain('Do Not Track');
+  });
 });

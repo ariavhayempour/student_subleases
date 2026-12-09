@@ -42,8 +42,9 @@ export default function PrivacyPage() {
           <strong>Contact form:</strong> the name, email address, and message you send us.
         </li>
         <li>
-          <strong>Technical:</strong> cookies that keep you signed in, and error reports (with your
-          account ID and the page you were on) when something breaks.
+          <strong>Technical:</strong> cookies that keep you signed in, error reports (with your
+          account ID and the page you were on) when something breaks, and anonymous visit statistics
+          (pages viewed, referrer, country, operating system, browser, and device type; no cookies).
         </li>
       </ul>
 
@@ -77,26 +78,39 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Services we use</h2>
-      <p>We share information with these providers only so they can run the site for us:</p>
+      <h2>Who we share it with</h2>
+      <p>We do not sell your information or share it for advertising. We share it only with:</p>
       <ul>
-        <li>Clerk: sign-in and account management.</li>
-        <li>Supabase: database, photo storage, and live message delivery.</li>
         <li>
-          Vercel: website hosting and anonymous visit statistics (pages viewed, referrer, country,
-          operating system, browser, and device type; no cookies).
+          <strong>Other users and the public,</strong> as described above.
         </li>
         <li>
-          Mapbox: maps and address search. When you type an address while posting, it is sent to
-          Mapbox to find matching places.
+          <strong>Service providers</strong> that run the site for us: website hosting and visit
+          statistics, sign-in and account management, database and photo storage, live message
+          delivery, maps and address search, error reporting, contact form delivery, and spam
+          protection on the contact form.
         </li>
-        <li>Sentry: error reports.</li>
-        <li>Web3Forms: delivers contact form messages to us by email.</li>
         <li>
-          hCaptcha: the check on the contact form, which tells people from bots. It runs only on the
-          contact page.
+          <strong>Authorities or others when the law requires it,</strong> or when we need to
+          protect someone&apos;s safety or enforce our <Link href="/terms">Terms</Link>.
         </li>
       </ul>
+
+      <h2>Tracking across websites</h2>
+      <p>
+        We do not track you across other websites, and we do not allow advertising networks on the
+        site. The maps, the address search, and the spam check on the contact form load from the
+        companies that provide them. Those companies receive your IP address and browser details and
+        may collect information about your activity under their own privacy policies. Because we do
+        not track you across websites, the site works the same whether or not your browser sends a
+        &quot;Do Not Track&quot; signal.
+      </p>
+
+      <h2>Updating your information</h2>
+      <p>
+        You can update your account details from Profile in your settings, and edit your listings at
+        any time. To correct anything else, <Link href="/contact">contact us</Link>.
+      </p>
 
       <h2>Deleting your account</h2>
       <p>
