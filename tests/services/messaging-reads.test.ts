@@ -278,12 +278,49 @@ describe('getConversationStart', () => {
       const renter = await createUser();
       const actor = actorFor(renter.id);
       const before = await getConversationStart(actor, listing.id);
-      expect(before.existingConversationId).toBeNull();
-      expect(before.listing).toMatchObject({ id: listing.id, unit: null });
-      expect(before.host).toEqual({ id: owner.id, displayName: owner.displayName });
+      expect(before).toEqual({
+        kind: 'new',
+        listing: expect.objectContaining({ id: listing.id, unit: null }),
+        host: { id: owner.id, displayName: owner.displayName },
+      });
       const started = await startConversation(actor, { listingId: listing.id, body: 'hello' });
       const after = await getConversationStart(actor, listing.id);
-      expect(after.existingConversationId).toBe(started.conversationId);
+      expect(after).toEqual({ kind: 'existing', conversationId: started.conversationId });
+    }));
+
+  it('sends a student from another school back to the listing, without host data', () =>
+    withRollback(async () => {
+      const { school, listing } = await liveListing();
+      const other = await createSchool();
+      const student = await createUser({ homeSchoolId: other.id });
+      expect(await getConversationStart(actorFor(student.id), listing.id)).toEqual({
+        kind: 'locked',
+        listingPath: `/${school.slug}/listings/${listing.id}`,
+      });
+    }));
+
+  it('lets an admin from another school start a conversation', () =>
+    withRollback(async () => {
+      const { listing } = await liveListing();
+      const other = await createSchool();
+      const admin = await createUser({ homeSchoolId: other.id });
+      expect((await getConversationStart(actorFor(admin.id, true), listing.id)).kind).toBe('new');
+    }));
+
+  it('still opens an existing conversation for a student from another school', () =>
+    withRollback(async () => {
+      const { owner, listing } = await liveListing();
+      const other = await createSchool();
+      const student = await createUser({ homeSchoolId: other.id });
+      const conversation = await insertConversation({
+        listingId: listing.id,
+        hostId: owner.id,
+        renterId: student.id,
+      });
+      expect(await getConversationStart(actorFor(student.id), listing.id)).toEqual({
+        kind: 'existing',
+        conversationId: conversation.id,
+      });
     }));
 
   it('refuses own, non-public, and blocked listings', () =>
