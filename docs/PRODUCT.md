@@ -50,8 +50,8 @@ colors. New listings go live after a short review period. Free, with no payments
   conversation with the host), map pin, distance to campus, host display name ("First L.") and
   join date, favorite, report, Message host.
 - Create / edit listing: school, address (Mapbox autocomplete), details, photos. Every new listing
-  goes to the admin review queue and goes live after a short review period. Max 2 active listings
-  per student.
+  goes to the admin review queue and goes live after a short review period. One active listing
+  per student, counting one awaiting review; admins have no limit.
 - In-app messaging with live delivery, an unread count, block and report, and a pinned safety
   notice.
 - Favorites, my listings with status and review badges, settings (blocked users, delete account,
@@ -67,10 +67,10 @@ colors. New listings go live after a short review period. Free, with no payments
 
 - The name is "Student Subleases", read from the `APP_NAME` constant, and must not reference any
   one school.
-- Each school's pages use that school's colors: UW–Madison red and white, Michigan maize and blue,
-  UCLA blue and gold, SDSU red and black. The header is the board's aluminum strip on every page;
-  a school's primary color carries its printed packing-tape band, buttons, active states, and the
-  avatar, and the secondary color (maize, gold) appears as deliberate highlights.
+- Each school's pages use that school's own colors, from its theme data. The header is the
+  board's aluminum strip on every page; a school's primary color carries its printed packing-tape
+  band, buttons, active states, and the avatar, and the secondary color appears as deliberate
+  highlights.
 - Never promise that a person reviews listings or a turnaround time. Say "new listings go live after
   a short review period". (Owner decision 2026-11-07, to limit liability.)
 - Not affiliated with any university, and the site says so. School colors only; no university
@@ -92,7 +92,8 @@ listings; never present invented counts or testimonials as real.
 
 ## Accessibility & Inclusion
 
-WCAG AA contrast across all three school palettes, including text on maize and gold. Keyboard
+WCAG AA contrast across every school palette, including text on light secondary colors such as
+maize and gold. Keyboard
 navigable; filters and map have non-pointer paths.
 
 ## Open Decisions

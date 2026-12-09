@@ -44,7 +44,8 @@ PostGIS lives in the `extensions` schema (Supabase convention; on the default se
 - drizzle-kit quotes custom column types (e.g. emits `"geography(Point, 4326)"` as a quoted
   identifier) in generated SQL; hand-fix the migration file to remove the quotes before applying.
 - Deploys: `.github/workflows/migrate.yml` applies migrations to staging when a PR touches
-  `server/db/migrations/**`, and to production on merge to `main`. Vercel deploys independently,
+  `server/db/migrations/**`, and to production when a merge to `main` touches them (or manually
+  via `workflow_dispatch` with `target: production`). Vercel deploys independently,
   so new code can briefly run against the old schema (and vice versa); expand-then-contract keeps
   that safe. See `environment.md`.
 
@@ -72,8 +73,9 @@ select listing_id, position, count(*) from listing_photos group by 1,2 having co
 
 ## Conventions
 
-UUID primary keys (except `users.id` = Clerk user ID); `created_at timestamptz default now()` on
-every table; money in integer cents; availability as `date`; locations as geography points.
+UUID primary keys, except `users.id` (Clerk user ID) and the composite keys of `favorites`,
+`blocks`, and `rate_limit_counters`; `created_at timestamptz not null default now()` on every table
+except `rate_limit_counters`; money in integer cents; availability as `date`; locations as geography points.
 
 ## Seed data
 
@@ -81,7 +83,9 @@ Launch schools are inserted by a custom migration (`*_seed-schools.sql`, `ON CON
 so every environment gets them. Adding a school = a new custom migration with one `INSERT`, including
 its branding columns (`short_name`, `city`, `campus_name`, `theme`; see `design-system.md`). School
 slugs share the top-level URL space and must not appear in `lib/reserved-slugs.ts`
-(`tests/services/schools.test.ts` checks every stored slug).
+(`tests/services/schools.test.ts` checks every stored slug). `sort_order` (migration
+`0014_school-sort-order.sql`, `smallint`, default 100) orders every school list, lowest first and
+ties by name; UW–Madison is 0. A new school's `INSERT` may set it.
 
 ## Users
 
@@ -97,6 +101,7 @@ search can pin admin listings; it is never used for authorization (see `auth.md`
 
 `rate_limit_counters` (`key`, `window_start`, `count`; primary key `(key, window_start)`; RLS
 enabled, no policies) holds the fixed-window counters behind `server/services/rate-limit.ts`.
-Keys are `<rule name>:<user id>` or `<rule name>:ip:<address>`. Migration
+Keys are `<rule name>:<user id>` or `<rule name>:ip:<address>` (IPv6 by its /64 prefix; `unknown`
+when there is no IP). Migration
 `0012_rate-limit-counters.sql`. The daily cleanup cron deletes rows older than 24 hours. See
 `rate-limits.md`.

@@ -4,15 +4,16 @@
   stores no email or password.
 - **Webhook** `POST /api/webhooks/clerk` verifies the Svix signature with
   `CLERK_WEBHOOK_SIGNING_SECRET` (400 on failure) and handles `user.created`/`user.updated`
-  (upsert first/last name, derived display name, and ban status; never touches the home
+  (upsert first/last name, derived display name, ban status, and the admin flag; never touches the home
   school) and `user.deleted` (delete-if-exists, and best-effort deletion of the user's listing
   photo files). Duplicate deliveries are harmless.
 - **Lazy creation:** when the `users` row is missing (webhook delay; local dev, where webhooks
   don't reach localhost), `getActor()` reads the name with `currentUser()` and creates it.
 - **Display name:** always `formatDisplayName(first, last)` (`lib/display-name.ts`), e.g.
   "Ada L.", recomputed on every sync. Users change their name in Clerk's profile component.
-- **Actor:** `getActor()` returns `{ kind: 'anonymous' }` or
-  `{ kind: 'user', userId, isAdmin }`, memoized per request with React `cache`.
+- **Actor:** `getActor()` returns `{ kind: 'anonymous', ip? }` (the client IP, for per-IP
+  rate limits) or `{ kind: 'user', userId, isAdmin }`, memoized per request with React `cache`. It
+  also tags Sentry with the user id.
 - **Admin role:** `publicMetadata.role = "admin"`, set in the Clerk dashboard. Read from the
   session token claim `metadata.role`, which requires the session-token customization
   `{ "metadata": "{{user.public_metadata}}" }` in every Clerk instance. A role change takes
@@ -37,7 +38,7 @@
   sign-up page turns it into `/onboarding?next=<path>` as its `forceRedirectUrl`, and onboarding
   sends the user to `next` instead of the home school once they pick one (also when an
   already-onboarded user opens such a link). `safeReturnPath` in `lib/return-path.ts` keeps only the
-  path, rejects protocol-relative input, and drops auth, onboarding, `/api`, and `/` targets; the
+  path, query, and hash, rejects protocol-relative input, and drops auth, onboarding, `/api`, and `/` targets; the
   onboarding action re-checks it because its arguments come from the browser. A returning user
   who switches to sign-in from the sign-up form is returned by Clerk directly.
 - **Supabase ↔ Clerk third-party auth:** Supabase Realtime accepts the Clerk session token
@@ -53,8 +54,11 @@
   - **Staging:** Supabase dashboard → Authentication → Sign In / Providers → Third-Party Auth →
     add Clerk with the dev instance domain.
   - **Production:** the same, with the production Clerk instance's domain.
-- `proxy.ts` runs `clerkMiddleware` on all routes; it protects nothing by itself — pages and
-  services enforce access.
+- `proxy.ts` runs `clerkMiddleware` on every path except real static assets (`/_next/`,
+  `/_vercel/`, `/landing/`, `/favicon.ico`, `/apple-icon*`). Missing file-like paths still run it,
+  so the 404 page (which needs Clerk) returns 404, not 500 (`tests/app/proxy-matcher.test.ts`). It
+  also sets `x-pathname` for school theming. It protects nothing by itself — pages and services
+  enforce access.
 
 ## Clerk instance checklist (dev and production)
 

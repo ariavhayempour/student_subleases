@@ -11,7 +11,11 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
 - **Role:** `publicMetadata.role = "admin"` in Clerk, read from the session token claim
   `metadata.role` (see `auth.md`). `getActor()` sets `isAdmin` from it, so a role change applies at
   the next token refresh (≤ 60 s).
-- **Services:** every admin service starts with `requireAdmin(actor)`, which throws `Forbidden`
+- **Outside `/admin`:** admins have no listing cap or daily listing limit, may post at any school,
+  get the browse school switcher, are exempt from the home-school lock, and their listings are
+  pinned first in search (see `listings.md`, `search.md`).
+- **Services:** every exported admin entry point starts with `requireAdmin(actor)` (internal
+  helpers `listAuditFor` and `loadAdminConversation` rely on their callers), which throws `Forbidden`
   ("Sign in required" for anonymous actors, "Admins only" for signed-in non-admins).
 - **Pages:** `app/admin/layout.tsx` calls `requireAdminPage()`, which returns a 404 (`notFound()`)
   for anyone who is not a signed-in admin, so the routes' existence is hidden. Pages that call
@@ -19,7 +23,7 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
   the 404 page. The admin user page also calls `requireAdminPage()` itself because it needs the
   viewer's id.
 - **Nav:** the site header shows **Admin** only to admins (`AdminNavLink`), with a badge of pending
-  listings plus open reports; its `aria-label` reads "Admin, N to review". The admin sidebar links:
+  listings plus open reports; its `aria-label` reads "Admin, N to review" when N > 0. The admin sidebar links:
   Overview, Listings, Reports, Stats, Audit log.
 - Admin links to listing queues, report pages, user pages, and conversation pages use
   `prefetch={false}` (see Audit log).
@@ -189,10 +193,11 @@ as approved.
 - **The "Auto-hidden" flag** shows while an `auto_hid_listing` audit row is newer than `reviewed_at`
   (see `moderation.md`).
 - **What a reporter may report:** a user other than themselves; a public listing, or one they have a
-  conversation on, that is not their own; a message from the other person in their conversation.
+  conversation on, that is not their own and is at their home school (else `Forbidden`, "This
+  listing is at another school"); a message from the other person in their conversation.
   Anything else is `NotFound` or a self-report `ValidationError` (see `moderation.md`).
 - **Report UI is for signed-in users only:** "Report listing" on the listing page (not for the
-  owner or admins), "Report user" in the thread menu, "Report message" on the other person's
+  owner, admins, or students from another school), "Report user" in the thread menu, "Report message" on the other person's
   messages.
 - **Each render of an admin conversation writes one `viewed_conversation` row,** including a report
   page that shows the message in its thread, so admin links use `prefetch={false}` (see Audit log).
@@ -202,7 +207,8 @@ as approved.
 - **Account deletion needs `DELETE` typed to confirm.**
 - **Trial stats** have the definitions in the Stats section; listings approved by SQL before the
   dashboard existed have no audit row and do not count as approved.
-- **Admin lists are capped:** 100 rows per listing tab, report queue, and user-page section; 200
+- **Admin lists are capped:** 100 rows per listing tab, report queue, and each user-page list (listings, conversations,
+  reports), while history lists are not capped; 200
   audit rows; 1,000 messages per admin conversation view ("Showing the latest 1,000 messages").
   There is no pagination in v1.
 - **The Pending tab and nav badge count only `pending` listings that are `active` and not expired.**
@@ -221,8 +227,9 @@ as approved.
 - **Review state is checked before the version,** so a racing second admin gets the status message.
 - **`reviewed_at` uses the database clock** (`now()`), matching the report and audit timestamps the
   auto-hide count compares against.
-- **Admin E2E covers four paths:** approve, reject and resubmit, a renter's report resolved by
-  the admin, and ban then unban of a throwaway Clerk user. Conversation pages are covered by
+- **Admin E2E covers five paths:** approve, reject and resubmit, a renter's report resolved by
+  the admin, ban then unban of a throwaway Clerk user, and the admin's school switcher (students
+  stay on their home school). Conversation pages are covered by
   service tests and review, not browser tests. Listings are seeded by SQL; approval goes through
   the admin UI (see `testing.md`).
 - **Trial stats are computed on request** from stored data; there is no cache.

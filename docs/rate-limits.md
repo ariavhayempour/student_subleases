@@ -62,10 +62,14 @@ WHERE`); otherwise no row comes back and it throws `RateLimited(rule.message)`. 
   goes to Sentry. Vercel can deploy before `migrate.yml` creates the table; without this, every
   limited action (including onboarding) would fail in that window. Any other database error still
   propagates.
-- Client components show a `RateLimited` message as written (`actionErrorMessage` in
-  `app/_lib/action-message.ts`), and keep their generic "try again" text for other failures.
+- Most client components show a `RateLimited` message as written (`actionErrorMessage` in
+  `app/_lib/action-message.ts`) and keep their generic "try again" text for other failures; "Load
+  more" and the message composer show the service's message for every expected error.
+- A signed-out caller with no IP header is keyed `ip:unknown`, so all such callers share one
+  bucket. `loadMore` and `loadMoreSignedOut` share the rule name `load-more` and are kept apart by
+  subject (user id vs `ip:…`).
 - The daily cleanup cron deletes rows older than 24 hours by the database clock
-  (`purgeExpiredRateLimits`). It runs alongside the storage sweep, so a failing sweep never skips
+  (`purgeExpiredRateLimits`; 09:00 UTC, reported as `rateLimitRowsDeleted`). It runs alongside the storage sweep, so a failing sweep never skips
   it (and the sweep's error still reaches Sentry).
 - E2E global setup truncates the table so local reruns don't trip the hour limits.
 

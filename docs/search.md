@@ -3,7 +3,7 @@
 ## Browse page (`/[school]`)
 
 Signed-in non-admins are redirected to their home school's browse page. Admins get a school dropdown
-in the school band (`school-switcher.tsx`) that navigates to `/<slug>` with filters cleared.
+("Viewing school", `school-switcher.tsx`) above the filter bar that navigates to `/<slug>` with filters cleared.
 
 - Public, indexable. Server component: parses the URL into `SearchFilters`
   (`parseSearchParams` in `lib/validation/search.ts`), then calls `searchListings` (24 cards)
@@ -21,8 +21,8 @@ in the school band (`school-switcher.tsx`) that navigates to `/<slug>` with filt
   an untouched one (or one equal to the default) follows the default, so adding a keyword switches
   it to "Best match".
 - **Admin listings are pinned.** Listings whose owner is an admin (`users.is_admin`) sort above
-  all others under every sort, in both results and map pins (`users.is_admin desc` first); the
-  chosen sort orders each group. Filters still apply to them. Only the listing's own school
+  all others under every sort, in both results and map pins (`users.is_admin desc` first); in
+  results the chosen sort orders each group, while map pins are always newest first within it. Filters still apply to them. Only the listing's own school
   shows it, like any listing.
 - The filter form is uncontrolled and remounts (`key={query}`) on every new search, which is how
   "Clear filters" and Back/Forward show the fields for the URL. To keep keyboard focus across
@@ -30,8 +30,8 @@ in the school band (`school-switcher.tsx`) that navigates to `/<slug>` with filt
   the same control after mounting.
 - **Load more** calls `loadMoreListingsAction` with the canonical query string and an offset. It
   is not in the URL. Offsets use a stable order (admin pin, the sort, then `created_at desc, id`); the client skips
-  cards it already shows. A rejected action (network failure) shows the same inline error as a
-  failed result. It goes through `loadMoreListings`, limited to 20 per minute per user, or 120 per
+  cards it already shows. A rejected action (network failure) shows "Could not load more listings.
+  Try again." in the same inline alert a failed result uses (which shows the service's message). It goes through `loadMoreListings`, limited to 20 per minute per user, or 120 per
   minute per IP when signed out (see `rate-limits.md`); the server-rendered first page is never
   limited.
 - **Restoring loaded cards** (`browse-results.tsx`): after each "Load more" the card count and
@@ -76,7 +76,7 @@ in the school band (`school-switcher.tsx`) that navigates to `/<slug>` with filt
   inclusive on both ends; either end may be open.
 - **Bedrooms is an exact count**; the "4+" option means 4 or more. (Owner-visible decision; the
   spec only says "bedrooms".)
-- **Type** filters apartment or house only. **Private bathroom** matches listings with
+- **Type** filters apartment or house only; `apartment` also matches legacy `room` rows. **Private bathroom** matches listings with
   `private_bathroom = true` and any listing with no roommates (its `private_bathroom` is NULL by
   design).
 - Gender: a chosen preference matches listings with that value or `any`.
@@ -90,8 +90,9 @@ ST_MakeEnvelope(…, 4326)`.
 ## Favorites (`server/services/favorites.ts`)
 
 - `setFavorite(actor, { listingId, favorited })`: saving requires the listing to be visible to
-  the viewer (public, no block), else `NotFound`; owners may save their own. Unsaving always
-  works. Both directions are idempotent.
+  the viewer (public, no block), else `NotFound`; owners may save their own. Saving another school's listing throws
+  `Forbidden` (`assertInHomeSchool`). Unsaving always works (within the 20/minute favorites limit,
+  which counts both directions). Both directions are idempotent.
 - `/me/favorites` lists only listings currently visible to the viewer, most recently saved
   first. A saved listing that stops being public drops out and returns if it becomes public
   again; the `favorites` row is kept. The page shows at most the 200 most recently saved
@@ -110,7 +111,7 @@ ST_MakeEnvelope(…, 4326)`.
 ## Decisions that can look like bugs
 
 - Two "Clear filters" links can appear when filters match nothing (bar + empty state).
-- Pins are capped at 500 (newest first); the list count can exceed the pins shown.
+- Pins are capped at 500 (admin-owned first, then newest); the list count can exceed the pins shown.
 - "Load more" progress is remembered per search for the browser session, so returning to a
   search already paged through (Back, reload, or applying the same filters again) shows the
   extra cards again after a moment.
@@ -125,8 +126,7 @@ Known gaps, left for after launch:
 - Performance: the pin payload carries title and cover for up to 500 pins; the `bbox` filter
   casts to `geometry`, so it cannot use the `geography` GiST index; toggling a heart may re-run
   the browse queries.
-- Load-more restore: it is uncapped (a remembered count of hundreds fetches every page), and a
-  failed restore is silent (the list just stops at what loaded).
+- Load-more restore: a failed restore is silent (the list just stops at what loaded).
 - Small browse behaviours: owners see no Save button on their own listing's page; a keyword
   made only of stop words matches nothing; no "Search this area" prompt appears after a cluster
   zoom; how "More filters" opens and closes across searches is not settled; Back/Forward do not

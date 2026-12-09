@@ -21,7 +21,10 @@ branding in one `INSERT`):
 | `campus_name` | distances read "to {campus_name}" ("the Diag")                     |
 | `theme`       | jsonb, `SchoolTheme` in `lib/school-theme.ts` (validated with Zod) |
 
-All four are nullable. A school added without them still works: `schoolBrand()` in
+`sort_order` (migration `0014_school-sort-order.sql`, default 100) sets the order of every school
+list, lowest first and then by name; UW–Madison is 0.
+
+The four branding columns are nullable. A school added without them still works: `schoolBrand()` in
 `server/services/schools.ts` falls back to the full name, "campus", and `NEUTRAL_THEME`, and a
 malformed `theme` also falls back to neutral (tested in `tests/services/schools.test.ts`).
 
@@ -54,8 +57,9 @@ The colors reach CSS as custom properties (`--school`, `--on-school`, `--school-
   `SchoolThemeProvider` (`app/_components/school-theme.tsx`) re-resolves on every path change
   and rewrites the properties. `useThemeSchool()` gives components the current school.
 
-To make one element wear a specific school (onboarding cards, admin swatches), spread
-`schoolThemeStyle(theme)` into its `style`.
+To make one element wear a specific school (onboarding and `/schools` cards, the school-page tape
+band, the landing term chart and preview), spread `schoolThemeStyle(theme)` into its `style`. Admin
+swatches just set `theme.primary` inline.
 
 ## Tokens (`app/globals.css`)
 
@@ -89,7 +93,8 @@ top of each page). Inside the white working sheet there is no cork, no pin, and 
 
 Fonts (`next/font/google`, no package): **Bricolage Grotesque** (variable, optical-size and width
 axes) for display, headings, prices, and school names, `--font-display`; **Hanken Grotesk** for body
-and UI, `--font-sans`; **Gochi Hand** (not preloaded) for sticky-note scribbles, `--font-scribble`.
+and UI, `--font-sans`; **Gochi Hand** (not preloaded) for sticky-note scribbles, `--font-scribble`. **Geist Mono**
+(`--font-mono`) is loaded but currently unused.
 
 Motion (`globals.css`, all off under `prefers-reduced-motion`): `tape-unroll` (the landing tape),
 `pin-on` (hero sheets pinning on), and the `[data-reveal]` armed/in states that settle sheets onto
@@ -101,13 +106,15 @@ the board as they scroll in.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `site-header.tsx` + `header-brand.tsx`    | the aluminum strip: push-pin wordmark (+ school tag on wide screens), nav, Post a listing, account  |
 | `header-nav.tsx`                          | Browse, Saved, My listings, Settings; the current page gets `aria-current` and a school-color bar   |
+| `site-header-menu.tsx`                    | the phone `<details>` Menu; closes on route change                                                  |
 | `messages-nav-link.tsx`                   | Messages with an unread count in the school color (icon only on phones)                             |
+| `admin-nav-link.tsx`                      | Admin link (admins only) with a pending-listings plus open-reports count                            |
 | `account-menu.tsx`                        | initials avatar in school colors: Settings, Clerk profile, Sign out (replaces Clerk's `UserButton`) |
 | `site-footer.tsx`                         | the aluminum footer (hidden on `/messages`)                                                         |
 | `board-band.tsx`: `BoardBand`             | the cork band at the top of a page with the title on a pinned sheet; optional back link and aside   |
 | `board-band.tsx`: `SchoolTapeBand`        | static printed packing tape in a school's colors (school pages pass `school` to `BoardBand`)        |
 | `board-band.tsx`: `BoardWork`             | the white working sheet under the band                                                              |
-| `static-page.tsx`                         | About, Terms, Privacy, Contact: `BoardBand` + a reading column on `BoardWork`                       |
+| `static-page.tsx`                         | About, Terms, Privacy: `BoardBand` + a reading column on `BoardWork`                                |
 | `auth-shell.tsx`                          | sign-in and sign-up: a pinned flyer on cork beside Clerk's form                                     |
 | `school-tape.tsx`                         | the landing's drifting school tape (see `site-pages.md`)                                            |
 | `listing-tile.tsx`                        | photo (4:3), rent, facts, distance + dates, timeline                                                |
@@ -124,6 +131,7 @@ Cards show a NEW tag (highlight color) when the listing was approved within the 
 (`ListingCard.isNew`, computed from `reviewed_at` in `server/services/listing-cards.ts`).
 
 Buttons (`components/ui/button.tsx`): `default` (school), `ink` (the board's black button: Post a
-listing, Create free account), `highlight`, `outline`, `ghost`, `destructive` (outlined in red),
-`link`; 5px radius, 1.5px border; sizes default 40px, `sm` 36px, `lg` 48px. Inputs are 42px with a
+listing, Create free account), `highlight`, `outline`, `secondary`, `ghost`, `destructive` (outlined in
+red), `link`; 5px radius, 1.5px border; sizes default 40px, `sm` 36px, `lg` 48px, plus `xs` and the
+square `icon`, `icon-xs`, `icon-sm`, `icon-lg`. Inputs are 42px with a
 1.5px `line-2` border and a school-colored focus ring.

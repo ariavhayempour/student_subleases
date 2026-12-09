@@ -6,8 +6,8 @@
 | Staging    | Separate project      | Development instance | Preview deploys |
 | Production | Separate project      | Production instance  | Production      |
 
-All services run on free tiers for the trial (Vercel Hobby, Supabase Free ×2, Clerk, Mapbox,
-Sentry). Supabase Free pauses idle projects after 7 days (unpause staging in the dashboard) and
+All services run on free tiers for the trial (Vercel Hobby with Web Analytics, Supabase Free ×2,
+Clerk, Mapbox, Sentry, Web3Forms with hCaptcha for the contact form). Supabase Free pauses idle projects after 7 days (unpause staging in the dashboard) and
 has no automatic backups — `pg_dump` production before any risky migration.
 
 ## Environment variables
@@ -24,7 +24,7 @@ production (see the Mapbox section of `launch-checklist.md` for the card trade-o
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (public / secret): Clerk
 - `CLERK_WEBHOOK_SIGNING_SECRET` (secret): `/api/webhooks/clerk`
 - `DATABASE_URL` (secret): Runtime (transaction pooler)
-- `DATABASE_DIRECT_URL` (secret): `pnpm db:migrate`
+- `DATABASE_DIRECT_URL` (secret): `pnpm db:migrate` and the Vitest global setup
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public): Storage (server, URL
   only); browser Realtime subscription (with the Clerk token)
 - `SUPABASE_SECRET_KEY` (secret): Storage (server); Realtime broadcast via `httpSend` (server)
@@ -34,11 +34,17 @@ production (see the Mapbox section of `launch-checklist.md` for the card trade-o
   is the source-map upload at build (optional, uploads skipped when unset)
 - `CRON_SECRET` (secret): `/api/cron/cleanup` (daily storage cleanup; Vercel sends it as a bearer
   token)
-- `NEXT_PUBLIC_SITE_URL` (public): Absolute URLs in robots.txt and sitemap.xml (see `site-pages.md`)
+- `NEXT_PUBLIC_SITE_URL` (public): Absolute URLs in robots.txt, sitemap.xml, and page metadata
+  (`metadataBase`); defaults to `http://localhost:3000` (see `site-pages.md`)
 - `E2E_CLERK_USER_EMAIL` (test only): Playwright (a `+clerk_test` user; signs in by email code)
 - `E2E_CLERK_USER2_EMAIL` (test only): Playwright messaging test (a second `+clerk_test` user)
 - `E2E_CLERK_ADMIN_EMAIL` (test only): Playwright admin tests (a `+clerk_test` user with
   `publicMetadata.role = "admin"`)
+
+Not env vars: the Web3Forms access key and hCaptcha sitekey are public by design and live as
+constants in `lib/contact.ts`; Vercel Web Analytics needs no key. hCaptcha refuses `localhost`, so
+`next.config.ts` allows `127.0.0.1` as a dev origin; try the contact form at
+`http://127.0.0.1:3000`.
 
 ## CI (GitHub Actions)
 

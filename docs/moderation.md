@@ -12,7 +12,9 @@ Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks)
 - **Who can report what** (`createReport`, signed-in users only):
   - A **user** that exists and is not the reporter.
   - A **listing** that is public (`isPublicListing`) with no block between reporter and owner
-    (`noBlockWith`), or one the reporter has a conversation on as renter. Not the reporter's own.
+    (`noBlockWith`), or one the reporter has a conversation on as renter. Not the reporter's own. For
+    non-admins, it must be at the reporter's home school, else `Forbidden` "This listing is at
+    another school" (`assertInHomeSchool`).
   - A **message** in a conversation the reporter is part of, sent by the other person.
   - Anything the reporter may not see gives `NotFound`, so ids cannot be probed. The self cases
     give a `ValidationError` on `targetId`: "You can't report yourself", "You can't report your
@@ -32,7 +34,8 @@ Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks)
   review it soon." Once an admin resolves the report, the same person may report the target again.
 - **Confirmation copy:** "Thanks. We'll review your report." (`REPORT_SENT`).
 - **Where the buttons are** (all signed-in only; they open `ReportDialog`):
-  - **Report listing** on the listing page, for visitors only: not the owner, not admins.
+  - **Report listing** on the listing page, for visitors only: not the owner, not admins, not students from another school
+    (`crossSchool`).
   - **Report user** in the thread's "Conversation options" menu (`⋯`).
   - **Report message** next to each message from the other person in a thread (messages whose
     sender is gone get no button).

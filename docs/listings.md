@@ -31,7 +31,8 @@
   (`server/services/school-lock.ts`). The page shows a disabled, locked "Message host", hides Save
   and Report, and says why.
 - **Rate limits:** 5 new listings per rolling 24 h per non-admin (listings table); 20 signed photo upload URLs
-  per user per clock hour, counted when issued (`RATE_LIMITS.photoUploads`; see `rate-limits.md`).
+  per user per clock hour, counted when issued (`RATE_LIMITS.photoUploads`); 5 status changes and
+  deletes per user per clock hour, shared (`RATE_LIMITS.listingChanges`). See `rate-limits.md`.
 - **Limit-check order:** photo processing (sharp) is the expensive step, and raw uploads survive a
   failed save, so a rejected save could otherwise be replayed to re-run sharp. `createListing`
   pre-checks both the cap and the 5/day limit before processing. `updateListing` pre-checks the
@@ -58,8 +59,8 @@
   (`lib/listing-reveal.ts`; edit mode shows all): property type (`apartment` or `house`, fixed after
   creation; the new-listing picker also shows a disabled "Parking spot (coming soon)" option, not
   in `LISTING_TYPES`) → bedrooms, bathrooms, roommates (0 reads "No roommates") → gender preference (always
-  asked) → room type (`single` or `shared`) → room features, furnished, and a private-bathroom
-  answer when roommates > 0 → amenities. `amenities` must come from the list for the property type
+  asked) → room type (`single` or `shared`) together with room features, furnished, and a
+  private-bathroom answer when roommates > 0 → amenities (once room type is chosen). `amenities` must come from the list for the property type
   (`HOUSE_AMENITIES` or `APARTMENT_AMENITIES` in `lib/listing-options.ts`); on a house edit,
   stored amenities outside the house list are dropped on load.
 - **Legacy `room` type:** migration `0011` converted `room` listings to `apartment` and kept the

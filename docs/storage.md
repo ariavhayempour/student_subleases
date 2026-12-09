@@ -1,6 +1,7 @@
 # Storage (Supabase)
 
-Only `server/storage/client.ts` imports `@supabase/supabase-js`. It uses
+For Storage, only `server/storage/client.ts` imports `@supabase/supabase-js` (Realtime uses it
+separately in `server/realtime/publish.ts` and `app/_lib/realtime-client.ts`). It uses
 `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SECRET_KEY` (server only, `storageEnv()` in `lib/env.ts`).
 The URL variable is public but is also read server-side here.
 

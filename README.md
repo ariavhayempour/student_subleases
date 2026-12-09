@@ -9,28 +9,31 @@ University. New schools are data, not code.
 
 ## Features
 
-- Browse and search listings by school with filters, sorting, and a map
+- Browse and search listings by school with filters, sorting, and a map; students stay on their
+  home school (they can view, but not message, save, or report, another school's listings)
 - Post, edit, and manage listings with photos; new listings go live after a short review period
 - Save favorite listings
 - Private messaging between students with live delivery, plus blocking
 - Reporting, automatic hiding of heavily reported listings, and an admin area for review,
   moderation, and an audit log
+- Per-user and per-IP rate limits on expensive or abusable actions
 - A corkboard-style landing page with a school and term search
 - Static pages (about, terms, privacy) and a contact form with topics (general question, bug,
   account help, add my school), `robots.txt`, and a sitemap
 
 ## Tech stack
 
-- TypeScript (strict), Next.js App Router on Vercel (incl. Vercel Cron), Node 22+, pnpm
+- TypeScript (strict), Next.js 16 App Router on Vercel (incl. Vercel Cron), Node 22.18+, pnpm
 - Clerk for auth
 - Supabase Postgres + PostGIS through Drizzle ORM; Supabase Storage and Realtime
 - Mapbox for maps and address search
-- Tailwind CSS and shadcn/ui; Zod for validation; Sentry for error monitoring
+- Tailwind CSS and shadcn/ui; Zod for validation; Sentry for error monitoring; Vercel Web
+  Analytics
 - Vitest (service tests against a real local Postgres) and Playwright (E2E)
 
 ## Getting started
 
-You need Node 22+, pnpm, and Docker (for the local Supabase stack via the Supabase CLI).
+You need Node 22.18+, pnpm, and Docker (for the local Supabase stack via the Supabase CLI).
 
 ```bash
 pnpm install
@@ -52,12 +55,15 @@ run `pnpm dev:approve-listing <listing-id>` to approve one (it refuses non-local
 | `pnpm lint`                 | ESLint                                           |
 | `pnpm typecheck`            | `next typegen` and `tsc --noEmit`                |
 | `pnpm format`               | Prettier (`pnpm format:check` to only check)     |
-| `pnpm test`                 | Vitest service tests (needs `pnpm db:start`)     |
+| `pnpm test`                 | Vitest tests (needs `pnpm db:start`)             |
+| `pnpm test:watch`           | Vitest in watch mode                             |
 | `pnpm test:e2e`             | Playwright E2E                                   |
+| `pnpm db:start`             | Start local Supabase and seed storage buckets    |
 | `pnpm db:generate`          | Generate a Drizzle migration from schema changes |
 | `pnpm db:custom <name>`     | Generate an empty custom migration               |
 | `pnpm db:migrate`           | Apply migrations                                 |
 | `pnpm db:stop`              | Stop the local Supabase stack                    |
+| `pnpm dev:approve-listing`  | Approve a listing in the local database          |
 
 ## Project layout
 
@@ -69,8 +75,10 @@ run `pnpm dev:approve-listing <listing-id>` to approve one (it refuses non-local
 | `server/storage/`  | Supabase Storage wrapper                                         |
 | `server/realtime/` | Supabase Realtime wrapper                                        |
 | `lib/validation/`  | Zod schemas shared by forms and services                         |
+| `lib/`             | Framework-free helpers and constants (`APP_NAME`, options, env)  |
 | `components/ui/`   | shadcn/ui components                                             |
-| `tests/`, `e2e/`   | Vitest service tests and Playwright specs                        |
+| `scripts/`         | Migration runner and the local listing-approval script           |
+| `tests/`, `e2e/`   | Vitest tests and Playwright specs                                |
 
 The browser never queries Postgres directly; all data access is server-side through services.
 
@@ -81,13 +89,17 @@ Architecture and technical documentation live in [`docs/`](docs/). Start with
 
 - [`listings.md`](docs/listings.md), [`search.md`](docs/search.md),
   [`messaging.md`](docs/messaging.md), [`moderation.md`](docs/moderation.md),
-  [`admin.md`](docs/admin.md), [`site-pages.md`](docs/site-pages.md),
+  [`admin.md`](docs/admin.md), [`rate-limits.md`](docs/rate-limits.md),
+  [`site-pages.md`](docs/site-pages.md),
   [`design-system.md`](docs/design-system.md) (the Union Board look, school colors, tokens, shared UI)
+- [`PRODUCT.md`](docs/PRODUCT.md) and [`DESIGN.md`](docs/DESIGN.md) (product facts and the visual
+  spec)
 - [`database.md`](docs/database.md), [`services.md`](docs/services.md),
   [`auth.md`](docs/auth.md), [`storage.md`](docs/storage.md)
 - [`environment.md`](docs/environment.md) (variables, CI, secrets),
   [`testing.md`](docs/testing.md),
   [`launch-checklist.md`](docs/launch-checklist.md)
+- [`docs/TODO/`](docs/TODO/): open follow-ups (email notifications, Search Console domain change)
 
 Design specs and implementation plans are local-only planning artifacts (`docs/superpowers/`,
 `.superpowers/`, `tasks/`, `SPEC.md`, `plan.md`, `todo.md`). They are gitignored and never pushed.
@@ -96,7 +108,8 @@ Design specs and implementation plans are local-only planning artifacts (`docs/s
 
 Vercel's Git integration deploys a preview per pull request and production from `main`. GitHub
 Actions run lint, format check, typecheck, service tests, build, and E2E on every PR, and apply
-database migrations to staging (PRs) and production (merges to `main`). Migrations must stay
+database migrations to staging (PRs that change migrations) and production (merges to `main`
+that change migrations, or a manual run). Migrations must stay
 backward-compatible with the previous deploy: expand first, contract in a later PR.
 
 ## License

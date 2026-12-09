@@ -229,10 +229,10 @@ A warm, physical palette of cork, aluminum, and paper, with one per-school color
 
 ### Primary
 - **School Primary** (`school`, neutral fallback Warm Ink): the school's main color, set per page from the `schools.theme` data (UW–Madison #C5050C, Michigan #00274C, UCLA #2774AE, SDSU #A6192E). Fills the packing tape, primary buttons, active nav bars, filter chip hover, the unread count, the account avatar, sent messages, term bars, focus rings, and text selection. `school-deep` is its hover.
-- **School Secondary** (`school-secondary`): the color printed on the tape (the school name) and the focus ring color inside school-colored regions (Michigan and UCLA maize, white for Wisconsin and SDSU).
+- **School Secondary** (`school-secondary`): the color printed on the tape (the school name) and the focus ring color inside school-colored regions (Michigan maize, UCLA gold, white for Wisconsin and SDSU).
 
 ### Secondary
-- **School Highlight** (`school-highlight`): the "Same months" match mark and NEW tags on listing photos (maize for Michigan and UCLA; charcoal for Wisconsin, black for SDSU; ink when neutral).
+- **School Highlight** (`school-highlight`): the "Same months" match mark and NEW tags on listing photos (maize for Michigan, gold for UCLA; charcoal for Wisconsin, black for SDSU; ink when neutral).
 - **School Tint** (`school-tint`): selected rows, active filter chips, checked option chips, and the term chart sheet.
 - **School Link** (`school-link`): inline links and the link button on white.
 

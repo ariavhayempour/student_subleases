@@ -4,7 +4,8 @@ Code: `server/services/messaging.ts` (writes), `messaging-reads.ts` (inbox, thre
 `moderation.ts` (block/unblock, blocked-users list), `reports.ts` (reporting),
 `server/realtime/publish.ts`, `app/_lib/realtime-client.ts`,
 `app/_components/messaging-provider.tsx`, `app/messages/`. Shared constants and types live in
-`lib/messaging-options.ts`; schemas in `lib/validation/messaging.ts`.
+`lib/messaging-options.ts`; schemas in `lib/validation/messaging.ts`; client helpers
+(`mergeMessages`, `withUnreadPrefix`) in `lib/messages.ts`.
 
 ## Flow
 
@@ -19,8 +20,10 @@ Code: `server/services/messaging.ts` (writes), `messaging-reads.ts` (inbox, thre
 2. Signed in, it links to `/messages/new?listing=<id>`. If the viewer already has a conversation
    on that listing the button reads **View conversation** and links straight to it.
 3. `/messages/new` calls `getConversationStart`. A missing, non-public, own, or blocked listing is
-   a 404. An existing conversation redirects to `/messages/<id>`; otherwise the page shows the
-   listing header, the safety note, and an empty composer. No row exists yet.
+   a 404. An existing conversation redirects to `/messages/<id>`. A non-admin from another school
+   is redirected to the listing page (the `locked` result carries no host data, since the listing
+   page hides the host from them). Otherwise the page shows the listing header, the safety note,
+   and an empty composer. No row exists yet.
 4. The first message calls `startConversation`, which creates the `conversations` row and the
    first `messages` row in one transaction, then the browser replaces the URL with
    `/messages/<id>`.
@@ -40,8 +43,9 @@ screens).
 ## Rules
 
 - **Who can start:** a signed-in, non-banned user who is not the listing's owner, on a listing
-  that is public (`isPublicListing`) with no block in either direction. Owners get "You can't
-  message yourself"; a banned sender gets "You can't reply to this conversation".
+  that is public (`isPublicListing`) with no block in either direction, and (for non-admins) at
+  the sender's home school, else `Forbidden` "This listing is at another school". Owners get
+  "You can't message yourself"; a banned sender gets "You can't reply to this conversation".
 - **Who can send:** only the two participants (anyone else gets 404, below), and only while the
   composer state is `open`.
 - **Body:** trimmed, 1 to 2,000 characters. Messages: "Write a message" and "Messages can be up
@@ -103,13 +107,15 @@ never told they were blocked: they see the generic `cannot_reply` text.
 - The nav link shows the count in a badge and its accessible name becomes "Messages, N unread".
   The tab title gets a `(N) ` prefix (`withUnreadPrefix`); a `MutationObserver` re-applies it
   because Next rewrites `<title>` on navigation.
-- The inbox marks unread rows with a bold title and a dot ("Unread" for screen readers), and
+- The inbox marks unread rows with a bolder name and preview and a dot ("Unread" for screen readers), and
   previews the last message (whitespace collapsed, 120 characters, "You: " prefix for your own).
 - Mark-read, send, start, and block actions call `revalidatePath('/messages', 'layout')` so the
   inbox reflects them.
 - **Times render in the viewer's zone:** `LocalTime` (`app/_components/local-time.tsx`) renders a
   non-breaking space on the server and during hydration, then formats with `formatMessageTime`
-  after mount. The placeholder keeps the line height and avoids a hydration mismatch.
+  after mount (`dateOnly` shows just the date, as on the blocked-users list). The placeholder keeps
+  the line height and avoids a hydration mismatch; it is written `'\u00a0'` so it can't silently
+  become a plain space (`tests/app/local-time.test.ts`).
 
 ## Realtime
 
@@ -126,7 +132,8 @@ Live delivery is a convenience on top of the database, which is the source of tr
   Production must still turn off the Realtime "Allow public access" setting so every channel
   needs a valid token; see `launch-checklist.md`.
 - **Publish (server):** after the transaction commits, `publishToUser`
-  (`server/realtime/publish.ts`) creates a Supabase client with `SUPABASE_SECRET_KEY`, opens the
+  (`server/realtime/publish.ts`) uses a Supabase client with `SUPABASE_SECRET_KEY` (created once
+  per server instance), opens the
   private channel, and sends with `httpSend` (an HTTP call, no socket kept open), then removes
   the channel. It publishes to the
   recipient and to the sender (so their other tabs update); `publishMessage` also handles a null
@@ -190,7 +197,7 @@ Live delivery is a convenience on top of the database, which is the source of tr
   there is refused. The owner and admins can still open the page.
 - **Sending:** a block stops sending in that conversation in both directions (composer states
   above). The history stays readable to both, and unblocking reopens the composer on both sides.
-- The thread header links to the listing only when it is public (or the viewer owns it) and no
+- The thread header links to the listing when the viewer owns it, or when it is public and no
   block exists in either direction, since the listing page is a 404 to a blocked visitor.
 - Blocking is silent: the blocked user gets no notification and sees only the generic "You can't
   reply" text. The server refuses their next send immediately; their open page updates on its

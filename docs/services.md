@@ -11,9 +11,10 @@ Business rules live in `server/services/*`. Each exported function is shaped
 3. Permission and business checks — throw typed errors from `server/services/errors.ts`.
 4. Data access through `db()` only.
 
-Webhook-driven functions (`syncUserFromClerk`, `deleteUserFromClerk`), `ensureUser`, and
-`sweepStaleStorage` take no actor: they are system operations called only from the Clerk webhook,
-`getActor`, and the cleanup cron route (which authenticates by `CRON_SECRET`).
+Webhook-driven functions (`syncUserFromClerk`, `deleteUserFromClerk`), `ensureUser`,
+`syncAdminFlag`, `sweepStaleStorage`, and `purgeExpiredRateLimits` take no actor: they are system
+operations called only from the Clerk webhook, `getActor`, and the cleanup cron route (which
+authenticates by `CRON_SECRET`).
 
 ## Service files
 
@@ -34,6 +35,10 @@ Webhook-driven functions (`syncUserFromClerk`, `deleteUserFromClerk`), `ensureUs
   counters consumed first by `requestPhotoUploads`, `setFavorite`, `loadMoreListings`,
   `listEarlierMessages`, `blockUser`, `unblockUser`, `setListingStatus`, `deleteListing`, and
   `completeOnboarding`. See `rate-limits.md`.
+- `actor`: `requireUser`, `requireAdmin`, `ANONYMOUS`.
+- `errors`: the typed errors below, plus `parseInput` (Zod parse → `ValidationError`).
+- `school-lock`: `assertInHomeSchool`, `isOutsideHomeSchool`; a student may view another school's
+  listing but not message, save, or report it (admins exempt).
 - `pg-errors`: `hasPgCode`, which matches a Postgres error code through wrapped causes.
 - `best-effort`: `bestEffort`, post-commit cleanup that reports failures to Sentry.
 - `storage-cleanup`: `sweepStaleStorage`, the daily sweep of stale uploads and unreferenced photos
@@ -46,7 +51,7 @@ services. Tests mock it (see `testing.md`).
 after its transaction commits, never inside. `sendMessage` and `startConversation` commit, then
 call `publishToUser` (`server/realtime/publish.ts`) for each target with `Promise.allSettled`; a
 rejection goes to Sentry and is not rethrown, because the committed write is the source of truth.
-Storage cleanup in `listings` follows the same rule (`bestEffort`).
+Storage cleanup in `listings`, `admin-listings`, and `users` follows the same rule (`bestEffort`).
 
 ## Errors
 
@@ -59,5 +64,5 @@ Storage cleanup in `listings` follows the same rule (`bestEffort`).
   `ActionResult<T>` = `{ ok: true, data } | { ok: false, error: { code, message, fieldErrors? } }`.
   Unexpected errors are rethrown so they reach `error.tsx` and Sentry.
 - **Pages** use `orNotFound()` (`app/_lib/guards.ts`) to turn `NotFound` into a 404. Admin pages
-  also map `Forbidden` to 404.
+  use `requireAdminPage()` and `orAdminNotFound()`, which also map `Forbidden` to 404.
 - The current actor comes from `getActor()` (`server/auth/get-actor.ts`).

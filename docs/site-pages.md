@@ -12,11 +12,13 @@ Public static pages, the site footer, the contact form, and `robots.txt` / `site
 | `/privacy` | `app/privacy/page.tsx` | Privacy Policy; dated "Last updated"                          |
 | `/contact` | `app/contact/page.tsx` | Web3Forms contact form (`contact-form.tsx`)                   |
 
-All five are public and indexable. `/schools` reads `listActiveSchools()`; the landing page's
-"Browse a school" link, the signed-out header, the footer, and the signed-out "All schools" link
-in a school page's band point to it. They render per request, because the root layout reads the
-request path to pick the school colors (see `design-system.md`). They share `app/_components/static-page.tsx` (title,
-optional "Last updated" line (all but `/schools`), and prose styling for `h2`, `p`, `ul`, `a`). The slugs are already
+All five are public and indexable. `/schools` reads `listActiveSchools()`; the signed-out header's
+**Browse schools**, the footer's **Schools**, and the signed-out "All schools" link in a school
+page's band point to it. They render per request, because the root layout reads the
+request path to pick the school colors (see `design-system.md`). `/about`, `/terms`, and `/privacy` share
+`app/_components/static-page.tsx` (title, a "Last updated" line on Terms and Privacy, and prose
+styling for `h2`, `p`, `ul`, `a`); `/schools` and `/contact` compose `BoardBand` and `BoardWork`
+directly. The slugs are already
 in `lib/reserved-slugs.ts`, so no school can take them.
 
 **Policy copy** covers what the spec requires the Terms and Privacy Policy to disclose, and the
@@ -42,14 +44,28 @@ bottom with `mt-auto` (the body is a flex column). From `sm` up it is a three-co
 affiliated with any university." on the left, a GitHub link to the public repo centered, and the
 page links (Schools first) on the right. Below `sm` the three stack, left-aligned.
 
-**Signed-out header:** Home, Browse schools, and How it works links (desktop), FAQ, plus Sign in
-and Sign up. The
-brand always links to `/` for signed-out visitors, even on a school page; signed in, it links to
-the current school (`header-brand.tsx`, via Clerk `useAuth`).
-
-It renders nothing on `/messages` and `/messages/*`: that screen is sized to exactly the viewport
-below the header and its stripe (`h-[calc(100dvh-4.5rem)]`), so a footer would make the whole page scroll. That is
+The footer renders nothing on `/messages` and `/messages/*`: that screen fills the viewport below
+the 64px header and its 1px border (`h-[calc(100dvh-4rem-1px)]`, `messages-shell.tsx`), so a
+footer would make the whole page scroll. That is
 why the footer is a client component (`usePathname`).
+
+## Header
+
+Signed out (`site-header.tsx`): Home, Browse schools, and How it works from `md` up; FAQ always;
+Sign in from `sm` up; and the ink **Create free account** button, which reads **Sign up** on
+phones. The brand always links to `/` for signed-out visitors, even on a school page; signed in,
+it links to the current school (`header-brand.tsx`, via Clerk `useAuth`).
+
+## Root layout extras
+
+- Page titles use the template `%s · APP_NAME`; the landing sets an absolute title.
+- Vercel Web Analytics (`<Analytics />` from `@vercel/analytics/next`) is mounted in the root
+  layout. The Privacy Policy names it under Vercel; keep its field list in step with Vercel's analytics
+  docs (`tests/app/privacy.test.ts`).
+- `app/favicon.ico` and `app/apple-icon.png` (Apple touch icon) are file-convention icons; the
+  proxy matcher skips them (see `auth.md`).
+- `app/not-found.tsx`, `app/error.tsx` (reports to Sentry), and `app/global-error.tsx` render the
+  cork-and-pinned-paper look.
 
 ## Contact form (Web3Forms)
 
@@ -123,7 +139,7 @@ non-production branch, Vercel omits that header and staging must add its own `no
 
 ## Tests
 
-- `tests/lib/contact.test.ts`: schema (topics, the school name rule), `parseContactTopic`, payload,
+- `tests/lib/contact.test.ts`: schema (topics, the school name rule, the 150-word cap), `parseContactTopic`, payload,
   and every failure path of `submitContactMessage` with a fake `fetch`.
 - `tests/lib/terms.test.ts`: the landing search's term list (`upcomingTerms`).
 - `tests/lib/site-url.test.ts`: `siteUrl()`.
