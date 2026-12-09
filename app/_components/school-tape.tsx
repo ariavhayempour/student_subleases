@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { useMediaQuery } from '@/app/_lib/use-media-query';
+import { APP_NAME } from '@/lib/app-config';
 import { cn } from '@/lib/utils';
 import type { SchoolSummary } from '@/server/services/schools';
 
@@ -70,7 +71,7 @@ export function SchoolTape({
   };
 
   return (
-    <nav id={id} aria-label="Schools on Student Subleases" className={cn('scroll-mt-6', className)}>
+    <nav id={id} aria-label={`Schools on ${APP_NAME}`} className={cn('scroll-mt-6', className)}>
       <div className={cn('packing-tape', !reducedMotion && 'tape-unroll')}>
         {reducedMotion ? (
           <ul className="flex flex-wrap">

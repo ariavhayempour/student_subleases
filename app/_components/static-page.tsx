@@ -8,7 +8,7 @@ type StaticPageProps = {
   children: ReactNode;
 };
 
-// About, Terms, Privacy, Contact: a pinned title over a white reading sheet.
+// About, Terms, Privacy: a pinned title over a white reading sheet.
 export function StaticPage({ title, description, lastUpdated, children }: StaticPageProps) {
   return (
     <main className="flex flex-1 flex-col">
