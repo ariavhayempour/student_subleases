@@ -13,7 +13,8 @@ export default clerkMiddleware(
 
 export const config = {
   matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // Skip only real static assets: a missing /x.png still renders the 404 inside the layout, which needs Clerk.
+    '/((?!_next/|_vercel/|landing/|favicon\\.ico|apple-icon).*)',
     '/(api|trpc)(.*)',
     '/__clerk/:path*',
   ],
