@@ -1,5 +1,6 @@
 import { ClerkProvider } from '@clerk/nextjs';
 import { shadcn } from '@clerk/ui/themes';
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Geist_Mono, Gochi_Hand, Hanken_Grotesk } from 'next/font/google';
 import { MessagingProvider } from '@/app/_components/messaging-provider';
@@ -85,6 +86,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
             </MessagingProvider>
           </SchoolThemeProvider>
         </ClerkProvider>
+        <Analytics />
       </body>
     </html>
   );
