@@ -390,8 +390,8 @@ Sections, top to bottom:
    stays the same as schools are added.
 3. **Like the board, but online.** A pinned printout of one school's browse page with sample
    listings, a sample conversation with the real safety notice, and an index card on filter, map,
-   and message (`LandingPreview`). It uses Michigan when that school exists, otherwise the first
-   school.
+   and message (`LandingPreview`). It uses UW–Madison (`uw-madison`) when that school exists,
+   otherwise the first school.
 4. **Board rules.** On a painted cinderblock wall: the posting policy (students only, a short review
    period, free with no payments, unit number kept private).
 5. **Questions, answered.** (`#faq`, linked from the header's **FAQ**): native `<details>`.
