@@ -20,6 +20,7 @@ describe('reserved slugs', () => {
       'privacy',
       'contact',
       'schools',
+      'opengraph-image',
     ]) {
       expect(isReservedSlug(slug)).toBe(true);
     }

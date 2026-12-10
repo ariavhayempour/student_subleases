@@ -11,9 +11,11 @@ describe('proxy matcher', () => {
       '/',
       '/uw-madison',
       '/uw-madison/listings/abc',
+      '/ucla/opengraph-image',
       '/apple-touch-icon.png',
       '/apple-touch-icon-precomposed.png',
       '/logo.png',
+      '/iconic-u',
       '/foo.css',
       '/x.png/listings/abc',
       '/api/webhooks/clerk',
@@ -31,6 +33,8 @@ describe('proxy matcher', () => {
       '/landing/tile-studio.webp',
       '/favicon.ico',
       '/apple-icon.png',
+      '/icon.svg',
+      '/opengraph-image.jpg',
     ]) {
       expect(runsProxy(url), url).toBe(false);
     }

@@ -14,6 +14,7 @@ export const RESERVED_TOP_LEVEL_SLUGS: readonly string[] = [
   'privacy',
   'contact',
   'schools',
+  'opengraph-image',
 ];
 
 export function isReservedSlug(slug: string): boolean {

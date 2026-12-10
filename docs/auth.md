@@ -59,7 +59,7 @@
     add Clerk with the dev instance domain.
   - **Production:** the same, with the production Clerk instance's domain.
 - `proxy.ts` runs `clerkMiddleware` on every path except real static assets (`/_next/`,
-  `/_vercel/`, `/landing/`, `/favicon.ico`, `/apple-icon*`). Missing file-like paths still run it,
+  `/_vercel/`, `/landing/`, `/favicon.ico`, `/icon.svg`, `/opengraph-image.jpg`, `/apple-icon*`). Missing file-like paths still run it,
   so the 404 page (which needs Clerk) returns 404, not 500 (`tests/app/proxy-matcher.test.ts`). It
   also sets `x-pathname` for school theming. It protects nothing by itself — pages and services
   enforce access.

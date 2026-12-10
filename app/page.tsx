@@ -11,23 +11,30 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { JsonLd } from '@/app/_components/json-ld';
 import { LandingPreview } from '@/app/_components/landing-preview';
 import { LandingReveal } from '@/app/_components/landing-reveal';
 import { LandingSearch } from '@/app/_components/landing-search';
 import { SchoolTape } from '@/app/_components/school-tape';
 import { TermMatch } from '@/app/_components/term-match';
 import { APP_NAME } from '@/lib/app-config';
+import { BASE_OPEN_GRAPH, HOME_TITLE, homeDescription, homeJsonLd } from '@/lib/seo';
+import { siteUrl } from '@/lib/site-url';
 import { upcomingTerms } from '@/lib/terms';
 import { getActor } from '@/server/auth/get-actor';
 import { listActiveSchools } from '@/server/services/schools';
 import { getOnboardingState } from '@/server/services/users';
 
-export const metadata: Metadata = {
-  title: { absolute: `${APP_NAME}: student subleases near campus` },
-  description:
-    'Students sublease their own apartments, houses, and rooms to other students. Always free.',
-  alternates: { canonical: '/' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const shortNames = (await listActiveSchools()).map((school) => school.shortName);
+  const description = homeDescription(shortNames);
+  return {
+    title: { absolute: HOME_TITLE },
+    description,
+    alternates: { canonical: '/' },
+    openGraph: { ...BASE_OPEN_GRAPH, title: HOME_TITLE, description, url: '/' },
+  };
+}
 
 const RULES = [
   {
@@ -97,6 +104,7 @@ export default async function HomePage() {
 
   return (
     <main className="flex-1">
+      <JsonLd data={homeJsonLd(siteUrl())} />
       <section
         aria-labelledby="hero-title"
         className="cork relative overflow-hidden pt-6 pb-7 sm:pt-[30px] sm:pb-14"
@@ -114,9 +122,9 @@ export default async function HomePage() {
               Leaving for a term? Post your place. Coming for one? Find a place.
             </p>
             <p className="mt-3 max-w-[60ch] text-[16px] text-ink-2 sm:text-[17px]">
-              Students sublease their own apartments, houses, and rooms to other students.{' '}
-              <strong className="text-ink">Students only, always free.</strong> New listings go live
-              after a short review period.
+              Student subleases near campus, posted by the students who live there: apartments,
+              houses, and rooms. <strong className="text-ink">Students only, always free.</strong>{' '}
+              New listings go live after a short review period.
             </p>
             <LandingSearch
               schools={schools.map(({ slug, shortName }) => ({ slug, shortName }))}

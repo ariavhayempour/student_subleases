@@ -8,7 +8,10 @@ import { listActiveSchools } from '@/server/services/schools';
 import { getOnboardingState } from '@/server/services/users';
 import { OnboardingForm } from './onboarding-form';
 
-export const metadata: Metadata = { title: 'Welcome' };
+export const metadata: Metadata = {
+  title: 'Welcome',
+  robots: { index: false, follow: false },
+};
 
 export default async function OnboardingPage({ searchParams }: PageProps<'/onboarding'>) {
   const actor = await requireSignedIn();

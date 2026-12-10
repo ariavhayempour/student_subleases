@@ -88,8 +88,9 @@ it links to the current school (`header-brand.tsx`, via Clerk `useAuth`).
 - Vercel Web Analytics (`<Analytics />` from `@vercel/analytics/next`) is mounted in the root
   layout. The Privacy Policy lists its fields under "Technical"; keep them in step with Vercel's analytics
   docs (`tests/app/privacy.test.ts`).
-- `app/favicon.ico` and `app/apple-icon.png` (Apple touch icon) are file-convention icons; the
-  proxy matcher skips them (see `auth.md`).
+- `app/icon.svg`, `app/favicon.ico`, and `app/apple-icon.png` (Apple touch icon) are
+  file-convention icons (see "Site icon" under Search and sharing); the proxy matcher skips them
+  (see `auth.md`).
 - `app/not-found.tsx`, `app/error.tsx` (reports to Sentry), and `app/global-error.tsx` render the
   cork-and-pinned-paper look.
 
@@ -163,12 +164,199 @@ Vercel adds `X-Robots-Tag: noindex` to every preview deployment, so the same rob
 every environment. Exception: if a custom domain (e.g. a staging subdomain) is ever assigned to a
 non-production branch, Vercel omits that header and staging must add its own `noindex`.
 
+## Search and sharing
+
+### Share images
+
+Link previews (`og:image`) come from two Next.js file conventions; the designs are the ones the
+owner approved in the search-and-sharing mockup (2026-12-09).
+
+**Default card** (`/` and every page without a closer image): `app/opengraph-image.jpg`, a static
+1200×630 JPEG of the home hero's board: cork, a white sheet tilted -1deg with a red pin,
+**SUBLET NEAR CAMPUS.** in the flyer caps, "Students only, always free.", the `APP_NAME` chip, and
+an ink packing-tape strip. Its alt text is `app/opengraph-image.alt.txt` (a `.txt` can't read
+`APP_NAME`, so the name is written out; keep the file free of a trailing newline, because Next uses
+it verbatim). The card is a static file, not generated, because Satori can't draw the cork noise or
+the `wdth` axis of the flyer caps, and the card never varies.
+
+Its source is `assets/og/default-card.html`, a standalone page that copies `.cork`, `.paper`,
+`.pin`, `.flyer-caps`, and `.packing-tape` from `app/globals.css` and loads Bricolage Grotesque and
+Hanken Grotesk from Google Fonts. To regenerate after a change to the card or to those materials:
+
+1. Edit `assets/og/default-card.html` (copy any changed material rules from `app/globals.css`).
+2. Capture it at 1200×630, device scale 1, with Playwright (needs network for the fonts), and encode
+   it with sharp as a mozjpeg JPEG with full-resolution color (4:4:4, so the red pin and tape edges
+   stay crisp). Save this as `capture.mjs` outside the repo and run
+   `node capture.mjs <repo> <repo>/app/opengraph-image.jpg 90`:
+
+   ```js
+   import { createRequire } from 'node:module';
+   const [repo, out, quality] = process.argv.slice(2);
+   const require = createRequire(`${repo}/package.json`);
+   const { chromium } = require('@playwright/test');
+   const sharp = require('sharp');
+   const browser = await chromium.launch();
+   const page = await browser.newPage({ deviceScaleFactor: 1 });
+   await page.setViewportSize({ width: 1200, height: 630 });
+   await page.goto(`file://${repo}/assets/og/default-card.html`);
+   await page.waitForLoadState('networkidle');
+   await page.evaluate(() => document.fonts.ready);
+   const png = await page.screenshot();
+   await browser.close();
+   await sharp(png)
+     .jpeg({ quality: Number(quality), mozjpeg: true, chromaSubsampling: '4:4:4' })
+     .toFile(out);
+   ```
+
+3. Keep it under 300 KB, because some messaging apps skip larger preview images. Use the highest
+   quality of 90, 85, or 80 that fits (it is quality 90 at about 140 KB). Keep exactly one
+   `app/opengraph-image.*` image file.
+4. Update the alt text if the words on the card change.
+
+**School card** (`/{school}` and the pages under it): `app/[school]/opengraph-image.tsx` draws it
+per request with `ImageResponse` (`next/og`, Satori): the school's `primary` background with
+`onPrimary` text, the `APP_NAME` chip (the pin from the site icon, drawn as inline SVG, and the name
+on `#F4F1EC`), **Subleases near {shortName}** (112px), the subline `{campusName} · {city}` (just
+`campusName` when the school has no city), and a packing-tape strip rotated -1.4deg in
+`secondary`/`onSecondary` repeating the short name. Branding comes from `schoolBrand()`, so a school
+without a theme gets the neutral ink card. An unknown or inactive slug returns a plain-text 404.
+Long names (a school with no short name falls back to its full name) step the heading down by the
+length of `Subleases near {shortName}`: 112px up to 26 characters (every seeded school), 88px up to
+40, 72px up to 56, then 60px, clamped to three lines. The subline stays on one line: 38px up to 40
+characters, 30px beyond, with an ellipsis if it still overflows.
+
+- **Fonts:** Satori needs static TTF/OTF files (no WOFF2, no variable fonts), so two static
+  instances live in `assets/fonts/` and are read with `readFile(join(process.cwd(), …))`, which
+  output file tracing picks up for the deployed function:
+  `BricolageGrotesque-ExtraBold.ttf` (wght 800, opsz 96, wdth 100, for the chip, heading, and tape)
+  and `HankenGrotesk-SemiBold.ttf` (wght 600, for the subline, as in the mockup). Both are SIL Open
+  Font License fonts from `github.com/google/fonts`, instanced from the variable fonts with
+  `fonttools varLib.instancer --static`; the licenses are `OFL.txt` (Bricolage Grotesque) and
+  `OFL-HankenGrotesk.txt`.
+- **Tracking:** the Bricolage instance is cut at the display optical size (opsz 96), which sets
+  narrower than the browser's automatic optical size at 32–34px. The chip and tape therefore use
+  looser letter-spacing than the mockup's CSS so their widths match it.
+- **`force-dynamic`:** the route reads the school from the database, so (like `app/sitemap.ts`) it
+  renders per request and `next build` never needs a database.
+- **Caching:** the card renders per request, and the route sends
+  `cache-control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400` (the
+  `next/og` default is `max-age=0, must-revalidate`, so every scrape would hit the database and
+  re-render). The CDN caches a card for a day, so a theme change shows within about a day.
+- **Static `alt`:** `${APP_NAME}: student subleases near campus` for every school. An `alt` export
+  can't vary by params without changing the image URL.
+
+**Precedence:** a page's own `openGraph.images` overrides both cards. Listing pages set it to the
+cover photo, or to an empty list when the listing has no photos (no `og:image` then), so a listing
+never shows the school card.
+
+Tested in `tests/app/share-images.test.ts` (a PNG with the caching header for an active school with
+no theme, 404 for an inactive one) and `e2e/public.spec.ts` (the home page's image and alt text, `/ucla/opengraph-image`,
+a 404 for an unknown slug, and `/umich` pointing at its card).
+
+### Titles, descriptions, and structured data
+
+Helpers live in `lib/seo.ts`; pages call them from `generateMetadata`.
+
+- **Home (`/`):** the title is `HOME_TITLE` (`{APP_NAME}: find or post a sublet near campus`, set as
+  an absolute title so the layout's ` · {APP_NAME}` template is skipped). The description comes from
+  `homeDescription()`, which lists the short names of the active schools (up to four by name,
+  otherwise the first three and "and more"), so a new school appears without code changes.
+- **School pages (`/{school}`):** the title is `Subleases near {name}` (the layout template adds the
+  app name). The description comes from `schoolDescription()`, filled from the `schools` columns
+  `shortName` (falls back to `name`), `campusName` (falls back to "campus"), and `city`. Schools are
+  data, so descriptions are never hand-written per school.
+- **No visible intro.** School pages have no intro paragraph under the heading; the owner decided
+  the short band line stays for every school. The description is meta only.
+- **`BASE_OPEN_GRAPH`** (`siteName`, `type`, `locale`) is spread into every page's `openGraph`.
+  Next.js merges metadata shallowly: a page that sets `openGraph` replaces the layout's whole
+  `openGraph` object instead of merging into it, so each page must spread `BASE_OPEN_GRAPH` itself
+  and set its own `title`, `description`, and `url`, or those fields are lost.
+- **Structured data** is rendered by `app/_components/json-ld.tsx` as
+  `<script type="application/ld+json">`:
+  - `/`: `homeJsonLd()`, one `@graph` with an `Organization` (name, url, `logo` = `/apple-icon.png`)
+    and a `WebSite` (name, url) that points at the organization as `publisher`.
+  - `/{school}`: `breadcrumbJsonLd()`, a `BreadcrumbList` of Home (position 1, `/`), Schools
+    (position 2, `/schools`), and the school (position 3, `/{slug}`), all with absolute URLs from
+    `siteUrl()`.
+  - **`serializeJsonLd()`** is `JSON.stringify` with every `<` escaped to `\u003c`, so a value
+    (such as a school name) can never close the surrounding `<script>` tag. Always render JSON-LD
+    through it.
+
+### Pages kept out of search
+
+These carry `robots: { index: false, follow: false }`: listing pages (`/{school}/listings/{id}`),
+`/messages`, `/settings`, `/onboarding`, `/sign-in`, `/sign-up`, plus the signed-in and admin pages
+(`/listings/new`, `/listings/{id}/edit`, `/me/favorites`, `/me/listings`, `/admin`).
+
+`/sign-in` and `/sign-up` are deliberately **not** in `robots.txt`: a crawler blocked there never
+fetches the page, so it can't see the `noindex` tag, and the bare URLs could still be indexed from
+outside links. The same reasoning applies to listing pages (see `robots.txt` above). `/messages`,
+`/settings`, and `/onboarding` are in both, which is harmless: the tag still covers them if the rule is ever removed.
+
+### Site icon
+
+The icon is the owner-approved red push pin with its needle (2026-12-09), replacing the Next.js
+starter triangle. `app/icon.svg` is the source of truth; Next links it as
+`<link rel="icon" type="image/svg+xml">`, and `app/favicon.ico` and `app/apple-icon.png` are
+rasters of it. To regenerate after changing the SVG, save this as `make-icons.mjs` outside the repo
+then set `repo` at the top to the repo path and run `node make-icons.mjs` (the script takes no argument):
+
+- **`app/favicon.ico`:** 16, 32, and 48px PNG frames rendered from `app/icon.svg` with `sharp`, packed
+  as an ICO: a 6-byte `ICONDIR` (reserved 0, type 1, frame count), then one 16-byte `ICONDIRENTRY`
+  per frame (width and height bytes, 0 colors, 1 plane, 32 bpp, data size, data offset), then the
+  PNG bytes in the same order.
+- **`app/apple-icon.png`:** 180x180 on a solid `#F4F1EC` background, the pin (needle included)
+  centered at 70% of the square (126px).
+- **Google's requirements:** the icon must be square with a size that is a multiple of 48px (SVG
+  qualifies, and the ICO carries a 48px frame), crawlable (not blocked by `robots.txt`; the proxy
+  skips it), and linked from `/` (Next adds the tags to the root layout's head).
+
+```js
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const repo = '/path/to/student_subleases';
+const sharp = createRequire(`${repo}/package.json`)('sharp');
+const svg = `${repo}/app/icon.svg`;
+const sizes = [16, 32, 48];
+const render = (s) =>
+  sharp(svg, { density: 72 * Math.ceil(512 / 48) })
+    .resize(s, s)
+    .png()
+    .toBuffer();
+const pngs = await Promise.all(sizes.map(render));
+const head = Buffer.alloc(6);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(sizes.length, 4);
+let offset = 6 + 16 * sizes.length;
+const entries = sizes.map((s, i) => {
+  const e = Buffer.alloc(16);
+  e[0] = s;
+  e[1] = s;
+  e.writeUInt16LE(1, 4);
+  e.writeUInt16LE(32, 6);
+  e.writeUInt32LE(pngs[i].length, 8);
+  e.writeUInt32LE(offset, 12);
+  offset += pngs[i].length;
+  return e;
+});
+writeFileSync(`${repo}/app/favicon.ico`, Buffer.concat([head, ...entries, ...pngs]));
+const pin = await render(Math.round(180 * 0.7));
+await sharp({ create: { width: 180, height: 180, channels: 3, background: '#F4F1EC' } })
+  .composite([{ input: pin, gravity: 'center' }])
+  .png()
+  .toFile(`${repo}/app/apple-icon.png`);
+```
+
 ## Tests
 
 - `tests/lib/contact.test.ts`: schema (topics, the school name rule, the 150-word cap), `parseContactTopic`, payload,
   and every failure path of `submitContactMessage` with a fake `fetch`.
 - `tests/lib/terms.test.ts`: the landing search's term list (`upcomingTerms`).
 - `tests/lib/site-url.test.ts`: `siteUrl()`.
+- `tests/lib/seo.test.ts`: the home and school descriptions, the JSON-LD builders, and `serializeJsonLd`
+  escaping.
+- `tests/app/seo-metadata.test.ts`: the pages' metadata (titles, descriptions, canonicals, open graph).
+- `tests/app/share-images.test.ts`: the per-school share card (PNG, caching header, 404).
 - `tests/app/robots-sitemap.test.ts`: blocked and allowed paths (with a small robots matcher) and
   the sitemap against the seeded schools.
 - `e2e/static-pages.spec.ts`: pages and footer links, robots/sitemap over HTTP, and the contact
@@ -176,7 +364,9 @@ non-production branch, Vercel omits that header and staging must add its own `no
   stubbed: token and topic in the payload, a fresh token after a failed send, the cooldown, the
   unsolved check, and `?topic=add-school` preselecting the topic and requiring a school name.
 - `e2e/public.spec.ts`: the landing headline, the tape linking to a school, and the landing search
-  opening a school filtered to a term (or unfiltered for Any dates).
+  opening a school filtered to a term (or unfiltered for Any dates); the home and school JSON-LD,
+  school-page share metadata, the icon link and the favicon, the share images, and the 404 for an
+  unknown slug's card.
 - `tests/lib/contact-cooldown.test.ts`: the cooldown countdown and unavailable storage.
 
 ## Landing page (`/`)

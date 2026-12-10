@@ -42,6 +42,7 @@ import {
 } from '@/lib/listing-options';
 import { listingBadges } from '@/lib/listing-rules';
 import { SAFETY_NOTICE } from '@/lib/messaging-options';
+import { BASE_OPEN_GRAPH } from '@/lib/seo';
 import { getActor } from '@/server/auth/get-actor';
 import { getListingDetail } from '@/server/services/listing-reads';
 import { getActiveSchoolBySlug, schoolBrand } from '@/server/services/schools';
@@ -65,6 +66,7 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
     title: listing.title,
     robots: { index: false, follow: false },
     openGraph: {
+      ...BASE_OPEN_GRAPH,
       title: `${listing.title} · ${formatRent(listing.rentCents)}`,
       description: `${LISTING_TYPE_LABELS[listing.type]} near ${listing.school.name}, ${formatDateRange(listing.availableFrom, listing.availableTo)}`,
       images: cover ? [{ url: cover.galleryUrl }] : [],
