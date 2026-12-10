@@ -11,6 +11,7 @@ import {
   favorites,
   listingPhotos,
   listings,
+  reports,
 } from '@/server/db/schema';
 import { ANONYMOUS } from '@/server/services/actor';
 import {
@@ -24,7 +25,7 @@ import {
   unhideListing,
 } from '@/server/services/admin-listings';
 import { Conflict, Forbidden, NotFound, ValidationError } from '@/server/services/errors';
-import { listMyListings } from '@/server/services/listing-reads';
+import { getListingDetail, listMyListings } from '@/server/services/listing-reads';
 import { updateListing } from '@/server/services/listings';
 import * as photos from '@/server/services/photos';
 import { createReport } from '@/server/services/reports';
@@ -66,6 +67,36 @@ const auditRows = (listingId: string) =>
     .where(and(eq(adminAuditLog.targetType, 'listing'), eq(adminAuditLog.targetId, listingId)));
 const auditCount = async (listingId: string): Promise<number> =>
   (await auditRows(listingId)).length;
+
+const ownerEditInput = (
+  listing: typeof listings.$inferSelect,
+  photoId: string,
+  title = 'Edited title',
+): ListingInput => ({
+  schoolId: listing.schoolId,
+  type: toListingType(listing.type),
+  title,
+  description: listing.description,
+  rentDollars: listing.rentCents / 100,
+  availableFrom: listing.availableFrom,
+  availableTo: listing.availableTo,
+  bedrooms: listing.bedrooms,
+  bathrooms: listing.bathrooms,
+  roommatesCount: listing.roommatesCount,
+  privateBathroom: listing.privateBathroom,
+  genderPreference: listing.genderPreference,
+  roomType: listing.roomType,
+  roomFeatures: [],
+  address: listing.address,
+  unit: '',
+  city: listing.city,
+  state: listing.state,
+  zip: listing.zip,
+  location: listing.location,
+  furnished: listing.furnished,
+  amenities: [],
+  photos: [{ kind: 'existing', id: photoId }],
+});
 
 async function fieldErrors(promise: Promise<unknown>): Promise<Record<string, string[]>> {
   try {
@@ -233,32 +264,7 @@ describe('admin listing services', () => {
       const { owner, adminActor, listing } = await setup();
       const photo = await insertPhoto(listing.id, 0);
       const { version } = await getAdminListing(adminActor, listing.id);
-      const input: ListingInput = {
-        schoolId: listing.schoolId,
-        type: toListingType(listing.type),
-        title: 'Edited title',
-        description: listing.description,
-        rentDollars: listing.rentCents / 100,
-        availableFrom: listing.availableFrom,
-        availableTo: listing.availableTo,
-        bedrooms: listing.bedrooms,
-        bathrooms: listing.bathrooms,
-        roommatesCount: listing.roommatesCount,
-        privateBathroom: listing.privateBathroom,
-        genderPreference: listing.genderPreference,
-        roomType: listing.roomType,
-        roomFeatures: [],
-        address: listing.address,
-        unit: '',
-        city: listing.city,
-        state: listing.state,
-        zip: listing.zip,
-        location: listing.location,
-        furnished: listing.furnished,
-        amenities: [],
-        photos: [{ kind: 'existing', id: photo.id }],
-      };
-      await updateListing(actorFor(owner.id), listing.id, input);
+      await updateListing(actorFor(owner.id), listing.id, ownerEditInput(listing, photo.id));
       const fresh = await getAdminListing(adminActor, listing.id);
       expect(fresh.version).not.toBe(version);
 
@@ -495,5 +501,157 @@ describe('admin listing services', () => {
       await insertListing(owner.id, school.id);
       expect((await getAdminCounts(adminActor)).pendingListings).toBe(base.pendingListings + 1);
       expect(counts.openReports).toBe(base.openReports + 1);
+    }));
+});
+
+describe('rejecting a live listing', () => {
+  const reject = async (
+    adminActor: ReturnType<typeof actorFor>,
+    listingId: string,
+    note: string,
+  ) => {
+    const { version } = await getAdminListing(adminActor, listingId);
+    await rejectListing(adminActor, { listingId, version, note });
+  };
+
+  it('rejects an approved listing and takes it out of public view', () =>
+    withRollback(async () => {
+      const { admin, adminActor, owner, listing } = await setup({
+        reviewStatus: 'approved',
+        reviewedAt: new Date(NOW - DAY),
+      });
+      await reject(adminActor, listing.id, 'Fix the photos');
+
+      const row = await rowOf(listing.id);
+      expect(row).toMatchObject({
+        reviewStatus: 'rejected',
+        reviewNote: 'Fix the photos',
+        reviewedBy: admin.id,
+      });
+      expect(row.reviewedAt!.getTime()).toBeGreaterThan(NOW - DAY);
+      const audit = await auditRows(listing.id);
+      expect(audit).toHaveLength(1);
+      expect(audit[0]).toMatchObject({
+        action: 'rejected_listing',
+        adminId: admin.id,
+        snapshot: { note: 'Fix the photos' },
+      });
+
+      const approved = await listAdminListings(adminActor, { tab: 'approved' });
+      expect(approved.map((r) => r.id)).not.toContain(listing.id);
+      const rejected = await listAdminListings(adminActor, { tab: 'rejected' });
+      expect(rejected.map((r) => r.id)).toContain(listing.id);
+
+      const stranger = await createUser();
+      await expect(getListingDetail(actorFor(stranger.id), listing.id)).rejects.toBeInstanceOf(
+        NotFound,
+      );
+      await expect(getListingDetail(actorFor(owner.id), listing.id)).resolves.toBeDefined();
+      const [mine] = await listMyListings(actorFor(owner.id));
+      expect(listingBadges(mine).map((b) => b.label)).toContain('Rejected: Fix the photos');
+    }));
+
+  it('rejects a hidden listing and replaces its kept note', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({
+        reviewStatus: 'hidden',
+        reviewNote: 'old note',
+      });
+      await reject(adminActor, listing.id, 'Wrong address');
+      expect(await rowOf(listing.id)).toMatchObject({
+        reviewStatus: 'rejected',
+        reviewNote: 'Wrong address',
+      });
+    }));
+
+  it('rejects an auto-hidden listing and clears the flag', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({
+        reviewStatus: 'hidden',
+        reviewedAt: new Date(NOW - 2 * DAY),
+      });
+      await insertAudit({
+        adminId: null,
+        action: 'auto_hid_listing',
+        targetType: 'listing',
+        targetId: listing.id,
+        createdAt: new Date(NOW - HOUR),
+      });
+      expect((await getAdminListing(adminActor, listing.id)).autoHidden).toBe(true);
+
+      await reject(adminActor, listing.id, 'Reported as misleading');
+      expect((await getAdminListing(adminActor, listing.id)).autoHidden).toBe(false);
+      const rejected = await listAdminListings(adminActor, { tab: 'rejected' });
+      expect(rejected.find((r) => r.id === listing.id)?.autoHidden).toBe(false);
+      expect((await rowOf(listing.id)).reviewedAt!.getTime()).toBeGreaterThan(NOW - HOUR);
+    }));
+
+  it('leaves open reports open when rejecting', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({ reviewStatus: 'approved' });
+      const reporter = await createUser();
+      const report = await insertReport({
+        reporterId: reporter.id,
+        targetType: 'listing',
+        targetId: listing.id,
+      });
+      await reject(adminActor, listing.id, 'Fix the photos');
+      const [after] = await db().select().from(reports).where(eq(reports.id, report.id));
+      expect(after.status).toBe('open');
+    }));
+
+  it('rejects an approved listing the owner marked taken', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({
+        reviewStatus: 'approved',
+        status: 'taken',
+        takenAt: new Date(NOW - HOUR),
+      });
+      await reject(adminActor, listing.id, 'Fix the photos');
+      expect(await rowOf(listing.id)).toMatchObject({ reviewStatus: 'rejected', status: 'taken' });
+    }));
+
+  it('refuses a stale version from approved', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({ reviewStatus: 'approved' });
+      const { version } = await getAdminListing(adminActor, listing.id);
+      await db()
+        .update(listings)
+        .set({ updatedAt: new Date(NOW + HOUR) })
+        .where(eq(listings.id, listing.id));
+      await expect(
+        rejectListing(adminActor, { listingId: listing.id, version, note: 'x' }),
+      ).rejects.toThrow(STALE_REVIEW);
+      expect((await rowOf(listing.id)).reviewStatus).toBe('approved');
+      expect(await auditCount(listing.id)).toBe(0);
+    }));
+
+  it('refuses to reject an already rejected listing', () =>
+    withRollback(async () => {
+      const { adminActor, listing } = await setup({
+        reviewStatus: 'rejected',
+        reviewNote: 'first',
+      });
+      const { version } = await getAdminListing(adminActor, listing.id);
+      await expect(
+        rejectListing(adminActor, { listingId: listing.id, version, note: 'second' }),
+      ).rejects.toThrow(REVIEW_STATE_CHANGED);
+      expect((await rowOf(listing.id)).reviewNote).toBe('first');
+      expect(await auditCount(listing.id)).toBe(0);
+    }));
+
+  it('sends a listing rejected from approved back to the Pending tab when the owner edits it', () =>
+    withRollback(async () => {
+      const { adminActor, owner, listing } = await setup({ reviewStatus: 'approved' });
+      const photo = await insertPhoto(listing.id, 0);
+      await reject(adminActor, listing.id, 'Fix the photos');
+      await updateListing(
+        actorFor(owner.id),
+        listing.id,
+        ownerEditInput(await rowOf(listing.id), photo.id),
+      );
+      expect((await rowOf(listing.id)).reviewStatus).toBe('pending');
+      const pending = await listAdminListings(adminActor, { tab: 'pending' });
+      expect(pending.map((r) => r.id)).toContain(listing.id);
     }));
 });

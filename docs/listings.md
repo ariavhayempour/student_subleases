@@ -22,7 +22,9 @@
 ## Rules (enforced in `server/services/listings.ts`)
 
 - **Cap:** at most 1 listing that is active, `pending`/`approved`/`hidden`, and not expired
-  (`countsTowardCap`, `MAX_ACTIVE_LISTINGS`). Admins are exempt (`listingCap`).
+  (`countsTowardCap`, `MAX_ACTIVE_LISTINGS`). Admins are exempt (`listingCap`). A `rejected`
+  listing frees the slot, even one rejected after it went live (Hide keeps it). If the owner posts a
+  new listing meanwhile, resubmitting the rejected one fails the cap check.
 - **Home school:** a non-admin can only create a listing in their home school (`ValidationError` on
   `schoolId` otherwise), and the form offers only that school. Admins pick any school.
 - **Cross-school viewing:** a signed-in non-admin can open another school's public listing

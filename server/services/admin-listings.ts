@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { ListingStatus, ReviewStatus } from '@/lib/listing-options';
 import {
   ADMIN_LIST_LIMIT,
+  REJECTABLE_STATUSES,
   REVIEW_STATE_CHANGED,
   STALE_REVIEW,
   type ReportReason,
@@ -225,7 +226,7 @@ type Decision = {
     AdminAction,
     'approved_listing' | 'rejected_listing' | 'hid_listing' | 'unhid_listing'
   >;
-  from: ReviewStatus[];
+  from: readonly ReviewStatus[];
   to: ReviewStatus;
   note: 'set' | 'clear' | 'keep';
 };
@@ -243,7 +244,7 @@ async function decide(
       .where(eq(listings.id, listingId))
       .for('update');
     if (!row) throw new NotFound('Listing not found');
-    // State first, so a second admin racing the first sees the status change, not a stale token.
+    // State first: a listing that left the allowed states reports that, not a stale token.
     if (!decision.from.includes(row.reviewStatus)) throw new Conflict(REVIEW_STATE_CHANGED);
     if (options.version !== undefined && row.version !== options.version) {
       throw new Conflict(STALE_REVIEW);
@@ -286,7 +287,7 @@ export async function rejectListing(actor: Actor, input: unknown): Promise<void>
   await decide(
     admin.userId,
     listingId,
-    { action: 'rejected_listing', from: ['pending'], to: 'rejected', note: 'set' },
+    { action: 'rejected_listing', from: REJECTABLE_STATUSES, to: 'rejected', note: 'set' },
     { version, note },
   );
 }
