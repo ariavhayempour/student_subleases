@@ -8,7 +8,11 @@ import {
   type RealtimeEvent,
 } from '@/lib/messaging-options';
 import { isUuid } from '@/lib/validation/listing';
-import { sendMessageSchema, startConversationSchema } from '@/lib/validation/messaging';
+import {
+  sendMessageSchema,
+  startConversationSchema,
+  unitSharingSchema,
+} from '@/lib/validation/messaging';
 import { db, type DbExecutor } from '@/server/db/client';
 import { conversations, listings, messages, schools, users } from '@/server/db/schema';
 import { publishToUser } from '@/server/realtime/publish';
@@ -287,4 +291,31 @@ export async function markConversationRead(actor: Actor, conversationId: string)
         : { renterLastReadAt: readAt },
     )
     .where(eq(conversations.id, conversation.id));
+}
+
+export async function setUnitShared(actor: Actor, input: unknown): Promise<void> {
+  const user = requireUser(actor);
+  const { conversationId, shared } = parseInput(unitSharingSchema, input);
+  const conversation = await loadParticipantConversation(user.userId, conversationId);
+  if (conversation.hostId !== user.userId) {
+    throw new Forbidden('Only the host can share the unit number');
+  }
+  if (conversation.listingId === null) throw new NotFound('Listing not found');
+  const renterId = conversation.renterId;
+  await db().transaction(async (tx) => {
+    // Same lock as blockUser, so a block can never land between this check and the write.
+    await lockMessagingUsers(tx, renterId === null ? [user.userId] : [user.userId, renterId]);
+    if (renterId !== null) {
+      const block = await getBlockState(user.userId, renterId, tx);
+      if (block.viewerBlocked || block.blockedByOther) {
+        throw new Forbidden(
+          "You can't share the unit number while one of you has blocked the other",
+        );
+      }
+    }
+    await tx
+      .update(conversations)
+      .set({ unitSharedAt: shared ? sql`now()` : null })
+      .where(eq(conversations.id, conversation.id));
+  });
 }

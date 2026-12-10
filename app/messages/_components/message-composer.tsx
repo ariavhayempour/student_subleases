@@ -17,11 +17,12 @@ export function MessageComposer<T>({ onSubmit, onSent }: MessageComposerProps<T>
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const refocus = useRef(false);
 
-  // A disabled textarea drops focus, so restore it once it is enabled again.
+  // A disabled textarea drops focus, so restore it once enabled, unless focus has moved elsewhere.
   useEffect(() => {
     if (!pending && refocus.current) {
       refocus.current = false;
-      textareaRef.current?.focus();
+      const active = document.activeElement;
+      if (active === null || active === document.body) textareaRef.current?.focus();
     }
   }, [pending]);
 

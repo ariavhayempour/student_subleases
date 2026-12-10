@@ -57,8 +57,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Public listings show the street address, map location, photos, and details to anyone,
-          signed in or not. The unit number is shown only to users who have messaged the host about
-          that listing.
+          signed in or not. The unit number is shown only to a user the host chooses to share it
+          with in their conversation, and the host can stop sharing it at any time.
         </li>
         <li>
           When you upload a photo, we remove its location data and other camera metadata before

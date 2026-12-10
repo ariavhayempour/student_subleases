@@ -1,7 +1,7 @@
 import { and, desc, eq, or } from 'drizzle-orm';
 import { blockInputSchema } from '@/lib/validation/messaging';
 import { db, type DbExecutor } from '@/server/db/client';
-import { blocks, users } from '@/server/db/schema';
+import { blocks, conversations, users } from '@/server/db/schema';
 import { requireUser, type Actor } from './actor';
 import { NotFound, parseInput, ValidationError } from './errors';
 import { lockMessagingUsers } from './locks';
@@ -24,6 +24,15 @@ export async function blockUser(actor: Actor, input: unknown): Promise<void> {
         .insert(blocks)
         .values({ blockerId: user.userId, blockedId: userId })
         .onConflictDoNothing();
+      await tx
+        .update(conversations)
+        .set({ unitSharedAt: null })
+        .where(
+          or(
+            and(eq(conversations.hostId, user.userId), eq(conversations.renterId, userId)),
+            and(eq(conversations.hostId, userId), eq(conversations.renterId, user.userId)),
+          ),
+        );
     });
   } catch (error) {
     if (hasPgCode(error, '23503')) throw new NotFound('User not found');

@@ -230,10 +230,12 @@ export default async function ListingPage({ params }: ListingPageProps) {
                 <span className="font-bold text-ink">{street}</span>
                 <span className="text-ink-2">{cityLine}</span>
               </p>
-              {visitor && !listing.unit && (
+              {visitor && listing.hasUnit && !listing.unit && (
                 <p className="mt-2 flex items-start gap-2 text-[14px] text-ink-2">
                   <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                  The unit number shows once you’re in a conversation with the host.
+                  {listing.conversationId
+                    ? 'The unit number is private. The host can share it with you in your conversation.'
+                    : 'The unit number is private. The host can share it with you after you message them.'}
                 </p>
               )}
               <div className="mt-3.5">

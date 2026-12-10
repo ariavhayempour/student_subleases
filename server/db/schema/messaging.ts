@@ -23,6 +23,7 @@ export const conversations = pgTable(
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
     hostLastReadAt: timestamp('host_last_read_at', { withTimezone: true }),
     renterLastReadAt: timestamp('renter_last_read_at', { withTimezone: true }),
+    unitSharedAt: timestamp('unit_shared_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

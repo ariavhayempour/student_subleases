@@ -1,9 +1,10 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Lock } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { DELETED_USER_LABEL, REMOVED_LISTING_LABEL } from '@/lib/messaging-options';
 import type { Participant, ThreadListing } from '@/server/services/messaging-reads';
 import { ThreadMenu } from './thread-menu';
+import { UnitShareControl } from './unit-share-control';
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -16,6 +17,8 @@ type ThreadHeaderProps = {
   otherUser: Participant | null;
   blocked?: boolean;
   showMenu?: boolean;
+  conversationId?: string;
+  unitSharing?: { shared: boolean } | null;
 };
 
 export function ThreadHeader({
@@ -23,6 +26,8 @@ export function ThreadHeader({
   otherUser,
   blocked = false,
   showMenu = true,
+  conversationId,
+  unitSharing = null,
 }: ThreadHeaderProps) {
   return (
     <header className="flex items-center gap-3 border-b border-line px-3 py-3 sm:gap-3.5 sm:px-5">
@@ -53,6 +58,19 @@ export function ThreadHeader({
         {listing && (
           <p className="truncate text-xs text-ink-2">
             {listing.unit ? `${listing.address}, Unit ${listing.unit}` : listing.address}
+          </p>
+        )}
+        {unitSharing && conversationId && otherUser && (
+          <UnitShareControl
+            conversationId={conversationId}
+            otherName={otherUser.displayName}
+            shared={unitSharing.shared}
+          />
+        )}
+        {listing?.unitHidden && (
+          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-[12.5px] leading-snug font-bold text-ink-2">
+            <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+            {otherUser?.displayName ?? 'The host'} hasn&apos;t shared the unit number yet
           </p>
         )}
       </div>

@@ -46,8 +46,8 @@ colors. New listings go live after a short review period. Free, with no payments
 - Browse per school: keyword search, filters (rent, dates, bedrooms, type, furnished, private
   bath, max roommates, gender preference, amenities, distance to campus), sort, map with pins and
   "Search this area", 24 per page with "Load more".
-- Listing detail: gallery (1–10 photos), all fields, street address (unit only to people in a
-  conversation with the host), map pin, distance to campus, host display name ("First L.") and
+- Listing detail: gallery (1–10 photos), all fields, street address (unit only to people the host
+  shares it with in their conversation), map pin, distance to campus, host display name ("First L.") and
   join date, favorite, report, Message host.
 - Create / edit listing: school, address (Mapbox autocomplete), details, photos. Every new listing
   goes to the admin review queue and goes live after a short review period. One active listing

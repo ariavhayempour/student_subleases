@@ -173,9 +173,30 @@ Live delivery is a convenience on top of the database, which is the source of tr
 
 ## Privacy
 
-- The unit appears in the thread header for both participants, and on the listing page for the
-  owner, admins, and a renter who has a conversation on that listing. It never appears in the
-  inbox, the "new conversation" header, Realtime payloads, Open Graph tags, or cards.
+- The unit appears in the thread header for the host always, and for the renter only while the
+  host shares it (see Unit sharing). It never appears in the inbox, the "new conversation" header,
+  Realtime payloads, Open Graph tags, or cards.
+
+## Unit sharing
+
+- The unit is hidden from renters by default so nobody can collect addresses by messaging hosts.
+  `conversations.unit_shared_at` (nullable) is the per-conversation share; NULL means not shared,
+  and conversations from before this column start unshared.
+- `setUnitShared(actor, { conversationId, shared })` in `messaging.ts`: only the conversation's
+  host may call it (renter → Forbidden; non-participant, admin, malformed id → NotFound), and it is
+  refused while either side has blocked the other or the listing was removed.
+- **A block clears the share:** `blockUser` sets `unit_shared_at` to NULL on every conversation
+  between the two users, so unblocking never re-reveals the unit.
+- `getThread` returns the unit to the renter only while shared and unblocked, sets
+  `listing.unitHidden` when a unit exists the viewer can't see and nobody is blocked (the
+  renter's "hasn't shared" tag),
+  and sets `unitSharing` only for the host when the listing has a unit and nobody is blocked (the
+  Share / Stop sharing control). The share is a flag, not a snapshot: an edited unit shows as edited.
+- Sharing posts no message and sends no Realtime event; the renter sees the change on their next
+  refresh.
+- The control moves focus to the new button after a toggle and announces the change in a polite
+  `role="status"` region. The composer's after-send refocus only fires when focus is on nothing
+  (`body`), so it never steals focus from the header control.
 - **Non-participants get 404** on `/messages/[id]`, admins included, and so does a malformed id.
   A "load earlier" request with a cursor from another conversation returns a NotFound error
   result, which the thread shows as "Could not load earlier messages. Try again." (not a 404

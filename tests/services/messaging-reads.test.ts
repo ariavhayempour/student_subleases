@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db/client';
-import { listings, users } from '@/server/db/schema';
+import { blocks, conversations, listings, users } from '@/server/db/schema';
 import { ANONYMOUS } from '@/server/services/actor';
 import { NotFound } from '@/server/services/errors';
 import {
@@ -149,7 +149,7 @@ describe('getUnreadCount', () => {
 });
 
 describe('getThread', () => {
-  it('returns messages oldest first with the unit for both participants', () =>
+  it('returns messages oldest first, with the unit for the host only until shared', () =>
     withRollback(async () => {
       const { owner, renter, listing, conversation } = await setup();
       await db().update(listings).set({ unit: '4B' }).where(eq(listings.id, listing.id));
@@ -159,12 +159,56 @@ describe('getThread', () => {
       const renterView = await getThread(actorFor(renter.id), conversation.id);
       expect(renterView.messages.map((m) => m.id)).toEqual([first.id, second.id]);
       expect(renterView).toMatchObject({ viewerId: renter.id, composer: 'open' });
-      expect(renterView.listing?.unit).toBe('4B');
+      expect(renterView.listing).toMatchObject({ unit: null, unitHidden: true });
+      expect(renterView.unitSharing).toBeNull();
       expect(renterView.listing?.rentCents).toBe(listing.rentCents);
       expect(renterView.otherUser).toEqual({ id: owner.id, displayName: owner.displayName });
       const hostView = await getThread(actorFor(owner.id), conversation.id);
-      expect(hostView.listing?.unit).toBe('4B');
+      expect(hostView.listing).toMatchObject({ unit: '4B', unitHidden: false });
+      expect(hostView.unitSharing).toEqual({ shared: false });
       expect(hostView.viewerId).toBe(owner.id);
+    }));
+
+  it('shows the renter the unit once shared, and hides it again on stop', () =>
+    withRollback(async () => {
+      const { owner, renter, listing, conversation } = await setup();
+      await db().update(listings).set({ unit: '4B' }).where(eq(listings.id, listing.id));
+      const share = (unitSharedAt: Date | null) =>
+        db()
+          .update(conversations)
+          .set({ unitSharedAt })
+          .where(eq(conversations.id, conversation.id));
+
+      await share(new Date());
+      const shared = await getThread(actorFor(renter.id), conversation.id);
+      expect(shared.listing).toMatchObject({ unit: '4B', unitHidden: false });
+      expect((await getThread(actorFor(owner.id), conversation.id)).unitSharing).toEqual({
+        shared: true,
+      });
+
+      await share(null);
+      const stopped = await getThread(actorFor(renter.id), conversation.id);
+      expect(stopped.listing).toMatchObject({ unit: null, unitHidden: true });
+    }));
+
+  it('offers no share control without a unit or while blocked', () =>
+    withRollback(async () => {
+      const { owner, renter, listing, conversation } = await setup();
+      await db().update(listings).set({ unit: null }).where(eq(listings.id, listing.id));
+      expect((await getThread(actorFor(owner.id), conversation.id)).unitSharing).toBeNull();
+      expect((await getThread(actorFor(renter.id), conversation.id)).listing?.unitHidden).toBe(
+        false,
+      );
+
+      await db().update(listings).set({ unit: '4B' }).where(eq(listings.id, listing.id));
+      await db()
+        .update(conversations)
+        .set({ unitSharedAt: new Date() })
+        .where(eq(conversations.id, conversation.id));
+      await db().insert(blocks).values({ blockerId: renter.id, blockedId: owner.id });
+      expect((await getThread(actorFor(owner.id), conversation.id)).unitSharing).toBeNull();
+      const blockedRenter = await getThread(actorFor(renter.id), conversation.id);
+      expect(blockedRenter.listing).toMatchObject({ unit: null, unitHidden: false });
     }));
 
   it('hides threads from non-participants and admins', () =>
@@ -280,7 +324,7 @@ describe('getConversationStart', () => {
       const before = await getConversationStart(actor, listing.id);
       expect(before).toEqual({
         kind: 'new',
-        listing: expect.objectContaining({ id: listing.id, unit: null }),
+        listing: expect.objectContaining({ id: listing.id, unit: null, unitHidden: false }),
         host: { id: owner.id, displayName: owner.displayName },
       });
       const started = await startConversation(actor, { listingId: listing.id, body: 'hello' });

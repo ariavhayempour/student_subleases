@@ -13,6 +13,8 @@ export default async function ThreadPage({ params }: PageProps<'/messages/[id]'>
         listing={thread.listing}
         otherUser={thread.otherUser}
         blocked={thread.composer === 'you_blocked'}
+        conversationId={thread.id}
+        unitSharing={thread.unitSharing}
       />
       <div className="min-h-0 flex-1">
         <ThreadPanel key={thread.id} thread={thread} />

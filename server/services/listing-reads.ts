@@ -52,6 +52,7 @@ export type ListingDetail = Omit<
   // Signed-in student from another school: may view, not interact.
   crossSchool: boolean;
   conversationId: string | null; // the viewer's conversation on this listing as renter
+  hasUnit: boolean; // a unit exists, even when `unit` is withheld from this viewer
 };
 
 export type MyListing = {
@@ -99,16 +100,16 @@ async function loadPhotos(listingId: string): Promise<ListingPhotoView[]> {
   });
 }
 
-async function findRenterConversationId(
+async function findRenterConversation(
   listingId: string,
   renterId: string,
-): Promise<string | null> {
+): Promise<{ id: string; unitShared: boolean } | null> {
   const [row] = await db()
-    .select({ id: conversations.id })
+    .select({ id: conversations.id, unitSharedAt: conversations.unitSharedAt })
     .from(conversations)
     .where(and(eq(conversations.listingId, listingId), eq(conversations.renterId, renterId)))
     .limit(1);
-  return row?.id ?? null;
+  return row ? { id: row.id, unitShared: row.unitSharedAt !== null } : null;
 }
 
 export async function getListingDetail(actor: Actor, listingId: string): Promise<ListingDetail> {
@@ -147,8 +148,10 @@ export async function getListingDetail(actor: Actor, listingId: string): Promise
       if (state.viewerBlocked || state.blockedByOther) throw notFound();
     }
   }
-  const conversationId = viewerId ? await findRenterConversationId(listing.id, viewerId) : null;
-  const showUnit = viewer !== 'visitor' || conversationId !== null;
+  const conversation = viewerId ? await findRenterConversation(listing.id, viewerId) : null;
+  const conversationId = conversation?.id ?? null;
+  // Blocked visitors never get here, so the host's share alone decides.
+  const showUnit = viewer !== 'visitor' || conversation?.unitShared === true;
   const crossSchool =
     viewer === 'visitor' &&
     actor.kind === 'user' &&
@@ -183,6 +186,7 @@ export async function getListingDetail(actor: Actor, listingId: string): Promise
     updatedAt: listing.updatedAt,
     createdAt: listing.createdAt,
     unit: showUnit ? listing.unit : null,
+    hasUnit: listing.unit !== null,
     amenities: listing.amenities.filter(isAmenity),
     isPublic: row.isPublic,
     isExpired: row.isExpired,

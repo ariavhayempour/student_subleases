@@ -48,6 +48,7 @@ export type ThreadListing = {
   address: string;
   rentCents: number;
   unit: string | null;
+  unitHidden: boolean; // the listing has a unit this viewer may not see
   linkable: boolean; // the viewer can open the listing page
 };
 
@@ -56,6 +57,7 @@ export type ThreadView = {
   viewerId: string;
   listing: ThreadListing | null;
   otherUser: Participant | null;
+  unitSharing: { shared: boolean } | null; // set only for the host when sharing is possible
   composer: ComposerState;
   messages: MessageView[]; // oldest first
   hasEarlier: boolean;
@@ -166,6 +168,7 @@ export function toThreadListing(
   row: ThreadListingRow,
   unit: string | null,
   linkable: boolean,
+  unitHidden: boolean,
 ): ThreadListing {
   return {
     id: row.id,
@@ -175,6 +178,7 @@ export function toThreadListing(
     address: row.address,
     rentCents: row.rentCents,
     unit,
+    unitHidden,
     linkable,
   };
 }
@@ -234,6 +238,8 @@ export async function getThread(actor: Actor, conversationId: string): Promise<T
   const block = other ? await getBlockState(user.userId, other.id) : null;
   const blocked = block !== null && (block.viewerBlocked || block.blockedByOther);
   const page = await fetchMessages(conversation.id, null);
+  const isHost = conversation.hostId === user.userId;
+  const seesUnit = isHost || (conversation.unitSharedAt !== null && !blocked);
 
   return {
     id: conversation.id,
@@ -253,11 +259,16 @@ export async function getThread(actor: Actor, conversationId: string): Promise<T
               address: row.address,
               rentCents: row.rentCents,
             },
-            row.unit,
+            seesUnit ? row.unit : null,
             row.ownerId === user.userId || (row.isPublic && !blocked),
+            row.unit !== null && !seesUnit && !blocked,
           )
         : null,
     otherUser: other ?? null,
+    unitSharing:
+      isHost && row.listingId !== null && row.unit !== null && other && !blocked
+        ? { shared: conversation.unitSharedAt !== null }
+        : null,
     composer:
       other && block ? await composerStateWithBlock(user.userId, other.id, block) : 'deleted_user',
     ...page,
@@ -332,7 +343,7 @@ export async function getConversationStart(
   }
   return {
     kind: 'new',
-    listing: toThreadListing(row, null, true),
+    listing: toThreadListing(row, null, true, false),
     host: { id: row.hostId, displayName: row.hostName },
   };
 }

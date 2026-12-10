@@ -29,8 +29,8 @@ export default function AboutPage() {
           Renters browse by school, filter by price, dates, and more, and see listings on a map.
         </li>
         <li>
-          Renters message hosts on the site. The exact unit number is shared only with people who
-          message the host.
+          Renters message hosts on the site. The host decides whether to share the exact unit number
+          with each person, and can take it back.
         </li>
         <li>When the place is taken, the host marks the listing taken and it comes down.</li>
       </ul>
