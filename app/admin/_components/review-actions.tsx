@@ -96,9 +96,8 @@ export function ReviewActions({
             </p>
           )}
           <Button
-            variant="outline"
             disabled={pending}
-            className="w-full"
+            className="w-full bg-bad text-white hover:bg-bad/90"
             onClick={() => run(() => rejectAction(listingId, version, note))}
           >
             Reject
