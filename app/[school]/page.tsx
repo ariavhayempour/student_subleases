@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
-import { todayIso } from '@/lib/term-timeline';
+import { JsonLd } from '@/app/_components/json-ld';
 import { orNotFound } from '@/app/_lib/guards';
 import { buttonVariants } from '@/components/ui/button';
+import { BASE_OPEN_GRAPH, breadcrumbJsonLd, schoolDescription } from '@/lib/seo';
+import { siteUrl } from '@/lib/site-url';
+import { todayIso } from '@/lib/term-timeline';
 import {
   hasActiveFilters,
   parseSearchParams,
@@ -29,9 +32,17 @@ type SchoolPageProps = {
 
 export async function generateMetadata({ params }: SchoolPageProps): Promise<Metadata> {
   const school = await orNotFound(getActiveSchoolBySlug((await params).school));
+  const description = schoolDescription(school);
   return {
     title: `Subleases near ${school.name}`,
+    description,
     alternates: { canonical: `/${school.slug}` },
+    openGraph: {
+      ...BASE_OPEN_GRAPH,
+      title: `Subleases near ${school.name}`,
+      description,
+      url: `/${school.slug}`,
+    },
   };
 }
 
@@ -81,6 +92,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
 
   return (
     <main className="flex w-full flex-1 flex-col">
+      <JsonLd data={breadcrumbJsonLd(siteUrl(), school)} />
       <BoardBand
         title={`Places near ${brand.campusName}`}
         accessibleTitle={`Subleases near ${school.name}`}

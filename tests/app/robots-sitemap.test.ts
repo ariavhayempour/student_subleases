@@ -53,6 +53,8 @@ describe('robots', () => {
     }
     for (const path of [
       '/',
+      '/sign-in',
+      '/sign-up',
       '/umich',
       '/umich/listings/0b9f',
       '/about',

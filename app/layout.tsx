@@ -10,6 +10,7 @@ import { SiteHeader } from '@/app/_components/site-header';
 import { getThemeContext } from '@/app/_lib/theme-school';
 import { APP_NAME } from '@/lib/app-config';
 import { NEUTRAL_THEME, schoolThemeStyle } from '@/lib/school-theme';
+import { BASE_OPEN_GRAPH } from '@/lib/seo';
 import { siteUrl } from '@/lib/site-url';
 import './globals.css';
 
@@ -38,10 +39,14 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const DESCRIPTION = 'Sublease your place to other students, or find one near campus.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: 'Sublease your place to other students, or find one near campus.',
+  description: DESCRIPTION,
+  openGraph: { ...BASE_OPEN_GRAPH, title: APP_NAME, description: DESCRIPTION },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { APP_NAME } from '../lib/app-config';
 import { approveListing, prepareHost, removeListings, seedListing } from './helpers/listings';
 import { signInTestUser, testUserEmail } from './helpers/sign-in';
 
@@ -47,6 +48,11 @@ test('an owner sees a pending listing; once approved it is public without the un
       await expect(visitor.getByRole('heading', { name: TITLE })).toBeVisible();
       await expect(visitor.getByText('123 State St', { exact: true })).toBeVisible();
       await expect(visitor.getByText('Unit 4B')).toHaveCount(0);
+      await expect(visitor.locator('meta[property="og:image"]')).toHaveCount(0);
+      await expect(visitor.locator('meta[property="og:site_name"]')).toHaveAttribute(
+        'content',
+        APP_NAME,
+      );
     } finally {
       await visitorContext.close();
     }

@@ -28,7 +28,7 @@ describe('canonical URLs', () => {
   });
 
   it('canonicalizes the home page to /', async () => {
-    const { metadata } = await import('@/app/page');
+    const metadata = await (await import('@/app/page')).generateMetadata();
     expect(metadata.alternates?.canonical).toBe('/');
   });
 

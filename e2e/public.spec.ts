@@ -1,9 +1,25 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-test('a visitor lands on the home page and browses a school', async ({ page }) => {
+// SHA-256 of the Next.js starter favicon.ico that the pin icon replaced.
+const STARTER_FAVICON_SHA256 = '2b8ad2d33455a8f736fc3a8ebf8f0bdea8848ad4c0db48a2833bd0f9cd775932';
+
+test('a visitor lands on the home page and browses a school', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // Holds the school tape still.
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Sublet near campus.' })).toBeVisible();
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(ld.join()).toContain('"@type":"Organization"');
+  expect(ld.join()).toContain('"@type":"WebSite"');
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+  const favicon = await request.get('/favicon.ico');
+  expect(favicon.status()).toBe(200);
+  const faviconBody = await favicon.body();
+  expect([...faviconBody.subarray(0, 4)]).toEqual([0, 0, 1, 0]); // ICO magic bytes.
+  expect(createHash('sha256').update(faviconBody).digest('hex')).not.toBe(STARTER_FAVICON_SHA256);
+  await expect(
+    page.getByText(/^Student subleases near campus, posted by the students who live there/),
+  ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Create your free account' }).first(),
   ).toHaveAttribute('href', '/sign-up');
@@ -55,4 +71,44 @@ test('a school page with a query string canonicalizes to the bare school URL', a
     'href',
     `${new URL(baseURL ?? 'http://localhost:3000').origin}/umich`,
   );
+});
+
+test('a school page carries its breadcrumb and share metadata', async ({ page, baseURL }) => {
+  await page.goto('/umich');
+  await expect(page.getByText('Student subleases in Ann Arbor, MI.')).toBeVisible();
+  const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).join();
+  expect(ld).toContain('"@type":"BreadcrumbList"');
+  expect(ld).toContain(`${new URL(baseURL ?? 'http://localhost:3000').origin}/umich`);
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).toMatch(
+    /^Student subleases near Michigan:/,
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'Subleases near University of Michigan',
+  );
+});
+
+test('a school page points its share image at the generated card', async ({ page }) => {
+  await page.goto('/umich');
+  expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toContain(
+    '/umich/opengraph-image',
+  );
+});
+
+test('the home page share image is served with its alt text', async ({ page, request }) => {
+  await page.goto('/');
+  const url = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(url).toBeTruthy();
+  const { pathname, search } = new URL(url ?? '');
+  const res = await request.get(pathname + search);
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toMatch(/^image\/(png|jpeg)$/);
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/);
+});
+
+test('school share images render for active schools and 404 otherwise', async ({ request }) => {
+  const card = await request.get('/ucla/opengraph-image');
+  expect(card.status()).toBe(200);
+  expect(card.headers()['content-type']).toBe('image/png');
+  expect((await request.get('/not-a-school/opengraph-image')).status()).toBe(404);
 });
