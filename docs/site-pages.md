@@ -66,9 +66,9 @@ and `e2e/public.spec.ts`.
 ## Footer
 
 `app/_components/site-footer.tsx` is mounted in the root layout after the page and pinned to the
-bottom with `mt-auto` (the body is a flex column). From `sm` up it is a three-column grid: "Not
-affiliated with any university." on the left, a GitHub link to the public repo centered, and the
-page links (Schools first) on the right. Below `sm` the three stack, left-aligned.
+bottom with `mt-auto` (the body is a flex column). From `sm` up it is one row: "Not affiliated
+with any university." on the left and the page links (Schools first) on the right. Below `sm` the
+two stack, left-aligned. The footer does not link to the source repo.
 
 The footer renders nothing on `/messages` and `/messages/*`: that screen fills the viewport below
 the 64px header and its 1px border (`h-[calc(100dvh-4rem-1px)]`, `messages-shell.tsx`), so a

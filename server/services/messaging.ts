@@ -107,7 +107,9 @@ async function assertUnderMessageLimit(executor: DbExecutor, userId: string): Pr
       ),
     );
   if (row.n >= MAX_MESSAGES_PER_MINUTE) {
-    throw new RateLimited("You're sending messages too fast — wait a minute");
+    throw new RateLimited(
+      `Slow down! You can send up to ${MAX_MESSAGES_PER_MINUTE} messages a minute.`,
+    );
   }
 }
 

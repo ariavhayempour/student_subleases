@@ -18,7 +18,7 @@ the action shows its message.
 | Block and unblock (shared)                | 10 / hour                                             | `rate_limit_counters` | `moderation.md` |
 | Listing status change and delete (shared) | 5 / hour                                              | `rate_limit_counters` | `listings.md`   |
 | Onboarding submit                         | 10 / hour                                             | `rate_limit_counters` |                 |
-| Messages sent                             | 30 / minute                                           | `messages` rows       | `messaging.md`  |
+| Messages sent                             | 10 / minute                                           | `messages` rows       | `messaging.md`  |
 | New conversations                         | 15 / 24 hours                                         | `conversations` rows  | `messaging.md`  |
 | New listings (non-admin)                  | 5 / 24 hours                                          | `listings` rows       | `listings.md`   |
 | Reports                                   | 20 / 24 hours                                         | `reports` rows        | `moderation.md` |

@@ -357,16 +357,16 @@ describe('sendMessage', () => {
       await expect(send()).resolves.toBeDefined();
     }));
 
-  it('limits messages to 30 per rolling minute', () =>
+  it('limits messages to 10 per rolling minute', () =>
     withRollback(async () => {
       const { owner, renter, conversation } = await setup();
       const old: Array<typeof messages.$inferSelect> = [];
-      for (let i = 0; i < 30; i += 1) {
+      for (let i = 0; i < 10; i += 1) {
         old.push(await insertMessage(conversation.id, renter.id, `m${i}`, ago(30_000)));
       }
       const send = () =>
         sendMessage(actorFor(renter.id), { conversationId: conversation.id, body: 'hi' });
-      await expect(send()).rejects.toThrow("You're sending messages too fast — wait a minute");
+      await expect(send()).rejects.toThrow('Slow down! You can send up to 10 messages a minute.');
       await expect(send()).rejects.toBeInstanceOf(RateLimited);
       await db()
         .update(messages)
