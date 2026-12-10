@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { JsonLd } from '@/app/_components/json-ld';
+import { cachedActiveSchoolBySlug, cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { orNotFound } from '@/app/_lib/guards';
 import { buttonVariants } from '@/components/ui/button';
 import { BASE_OPEN_GRAPH, breadcrumbJsonLd, schoolDescription } from '@/lib/seo';
@@ -17,7 +18,7 @@ import {
   type RawSearchParams,
 } from '@/lib/validation/search';
 import { getActor } from '@/server/auth/get-actor';
-import { getActiveSchoolBySlug, listActiveSchools, schoolBrand } from '@/server/services/schools';
+import { schoolBrand } from '@/server/services/schools';
 import { searchListings, searchMapPins } from '@/server/services/search';
 import { getOnboardingState } from '@/server/services/users';
 import { ActiveFilters } from './_components/active-filters';
@@ -31,7 +32,7 @@ type SchoolPageProps = {
 };
 
 export async function generateMetadata({ params }: SchoolPageProps): Promise<Metadata> {
-  const school = await orNotFound(getActiveSchoolBySlug((await params).school));
+  const school = await orNotFound(cachedActiveSchoolBySlug((await params).school));
   const description = schoolDescription(school);
   return {
     title: `Subleases near ${school.name}`,
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: SchoolPageProps): Promise<Met
 
 export default async function SchoolPage({ params, searchParams }: SchoolPageProps) {
   const [school, raw, actor] = await Promise.all([
-    params.then(({ school: slug }) => orNotFound(getActiveSchoolBySlug(slug))),
+    params.then(({ school: slug }) => orNotFound(cachedActiveSchoolBySlug(slug))),
     searchParams,
     getActor(),
   ]);
@@ -57,7 +58,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
     const { homeSchoolSlug } = await getOnboardingState(actor);
     if (homeSchoolSlug && homeSchoolSlug !== school.slug) redirect(`/${homeSchoolSlug}`);
   }
-  const switchable = actor.kind === 'user' && actor.isAdmin ? await listActiveSchools() : null;
+  const switchable = actor.kind === 'user' && actor.isAdmin ? await cachedActiveSchools() : null;
   const filters = parseSearchParams(raw);
   const query = toSearchParams(filters).toString();
   const [results, pins] = await Promise.all([

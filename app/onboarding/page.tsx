@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
+import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { requireSignedIn } from '@/app/_lib/guards';
 import { APP_NAME } from '@/lib/app-config';
 import { safeReturnPath } from '@/lib/return-path';
-import { listActiveSchools } from '@/server/services/schools';
 import { getOnboardingState } from '@/server/services/users';
 import { OnboardingForm } from './onboarding-form';
 
@@ -20,7 +20,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
   if (!state.needsOnboarding && state.homeSchoolSlug) {
     redirect(returnPath ?? `/${state.homeSchoolSlug}`);
   }
-  const schools = await listActiveSchools();
+  const schools = await cachedActiveSchools();
   return (
     <main className="flex flex-1 flex-col">
       <BoardBand

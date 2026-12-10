@@ -8,6 +8,11 @@
 - Nested `db().transaction(...)` calls become savepoints, so services can compose.
 - Runtime uses `DATABASE_URL` (Supabase transaction pooler; `prepare: false`). Migrations use
   `DATABASE_DIRECT_URL`. Locally both are `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+- Each server instance opens at most 5 connections (`DB_POOL_MAX` in `server/db/client.ts`;
+  postgres.js defaults to 10). A page render runs up to about four queries at once (search results
+  and map pins, plus the user lookups), so one request never waits on itself, while Fluid instances
+  serving many requests hold fewer pooler connections. Extra queries queue briefly. Transactions
+  pass their own `tx` to every helper, so a small pool cannot deadlock on advisory locks.
 
 ## Row-level security
 
@@ -86,6 +91,26 @@ slugs share the top-level URL space and must not appear in `lib/reserved-slugs.t
 (`tests/services/schools.test.ts` checks every stored slug). `sort_order` (migration
 `0014_school-sort-order.sql`, `smallint`, default 100) orders every school list, lowest first and
 ties by name; UW–Madison is 0. A new school's `INSERT` may set it.
+
+### School cache
+
+Every page reads the school list (the root layout picks the theme from it), so the public pages
+read schools through `app/_lib/cached-schools.ts` instead of querying per request:
+
+- `cachedActiveSchools()` and `cachedActiveSchoolBySlug(slug)` wrap the services in Next's
+  `unstable_cache` (Vercel's shared data cache) for 10 minutes, plus React `cache()` so one render
+  reads each value once. Callers: the root layout's theme context, `/`, `/schools`, `/{school}`,
+  listing pages, `/onboarding`, and `sitemap.xml`.
+- The cache key includes `VERCEL_DEPLOYMENT_ID` (a Vercel system variable; `local` elsewhere) and
+  the wrapped function's source, so a deploy never reads entries written by older code.
+- Production migrations run from GitHub Actions alongside the deploy, so a new or edited school
+  can take up to 10 minutes (one cache lifetime) to appear after its migration lands.
+- An unknown slug throws `NotFound` and is not cached, so probes for random paths never fill the
+  cache. The cache stores JSON, so `cachedActiveSchoolBySlug` turns `createdAt` back into a `Date`.
+- Admin pages and the share-image route still call the services directly: admin traffic is low and
+  wants fresh data, and share images are already cached a day by the CDN.
+- `unstable_cache` only works inside a Next request, so `tests/setup.ts` replaces it with a
+  pass-through for Vitest.
 
 ## Users
 
