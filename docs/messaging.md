@@ -66,8 +66,8 @@ A deleted account is checked first, then `you_blocked`, then `cannot_reply`. The
 never told they were blocked: they see the generic `cannot_reply` text.
 
 - **Rate limits** (counted from the database, rolling windows):
-  - 30 messages per sender per minute across all conversations: "You're sending messages too
-    fast — wait a minute".
+  - 10 messages per sender per minute across all conversations: "Slow down! You can send up to
+    10 messages a minute." The composer shows it above the textarea and keeps the draft.
   - 15 new conversations per renter per 24 hours: "You can start up to 15 new conversations a
     day — try again tomorrow". Only creating a conversation counts; replying never does.
   - 15 "load earlier messages" calls per user per minute (fixed window; see `rate-limits.md`).

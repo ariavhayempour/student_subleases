@@ -1,6 +1,6 @@
 export const MESSAGE_MAX_LENGTH = 2000;
 export const MAX_NEW_CONVERSATIONS_PER_DAY = 15;
-export const MAX_MESSAGES_PER_MINUTE = 30;
+export const MAX_MESSAGES_PER_MINUTE = 10;
 export const THREAD_PAGE_SIZE = 100;
 export const INBOX_LIMIT = 100;
 export const PREVIEW_LENGTH = 120;
