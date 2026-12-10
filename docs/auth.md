@@ -41,6 +41,10 @@
   path, query, and hash, rejects protocol-relative input, and drops auth, onboarding, `/api`, and `/` targets; the
   onboarding action re-checks it because its arguments come from the browser. A returning user
   who switches to sign-in from the sign-up form is returned by Clerk directly.
+- **Agreement to the Terms:** Clerk's required consent checkbox (see the instance checklist)
+  reads "I agree to the Terms of Use and Privacy Policy"; the label is overridden through
+  `localization` on `ClerkProvider` in `app/layout.tsx` to match the page title. Courts often
+  refuse to enforce terms that are only linked in a footer, so keep the checkbox on.
 - **Supabase ↔ Clerk third-party auth:** Supabase Realtime accepts the Clerk session token
   directly (no Supabase Auth users). It is used only so the browser can join its own private
   channel (see `messaging.md`); nothing else in the app reads Supabase as the user. Supabase needs
@@ -63,7 +67,9 @@
 ## Clerk instance checklist (dev and production)
 
 Email + password sign-up with first and last name required; no usernames; email verification
-code required; bot protection on; session-token customization above; webhook endpoint
+code required; legal consent required (`compliance.legal_consent`, linking
+`https://studentsubleases.com/terms` and `/privacy`), which adds a required "I agree" checkbox to
+Clerk's sign-up form; bot protection on; session-token customization above; webhook endpoint
 `/api/webhooks/clerk` subscribed to `user.created`, `user.updated`, `user.deleted`
 (production + staging); admin role set on owners; Supabase integration activated (adds the
 `role: "authenticated"` claim) and the instance's Clerk domain added under Supabase Third-Party

@@ -33,8 +33,25 @@ Delaware's DOPPA (6 Del. C. § 1205C) require the policy to list the categories 
 collected and the categories of third parties it is shared with (categories, not vendor names),
 describe how users update their information, describe how policy changes are announced, give an
 effective date, say how the site responds to Do Not Track, and say whether other parties may collect
-information across websites. `tests/app/privacy.test.ts` checks that each section is present. The
-CCPA does not apply at current scale (its thresholds are about $26.6M revenue, or buying, selling, or
+information across websites. `tests/app/privacy.test.ts` checks that each section is present.
+
+**Required Terms of Use content.** `tests/app/terms.test.ts` checks each of these sections:
+
+- _Fair housing:_ the Fair Housing Act (42 USC 3604(c)) bars stating a preference based on a
+  protected class in a housing ad. The one exception, a gender preference for shared living, is
+  the only one the listing form offers (`listings.md`).
+- _Copyright:_ how to send a copyright (DMCA, 17 USC 512) notice and counter-notice, and the
+  repeat-infringer policy. Notices go to `/contact` until a designated agent is registered with
+  the U.S. Copyright Office; the agent's contact details then go on this page. The safe harbor
+  needs that registration (tracked in the GitHub issue labeled `legal compliance`).
+- _Changes:_ a significant change needs advance notice on the site or by email. Silently
+  updating the date doesn't bind existing users (Douglas v. U.S. District Court, 9th Cir. 2007).
+- _Liability:_ the "may not apply to you" carve-out for states that limit disclaimers.
+- _Governing law:_ Wisconsin (the owner's choice, 2026-12-09).
+- _California:_ the Department of Consumer Affairs complaint contact (Civ. Code 1789.3). The
+  operator's name and address are still to be added (same issue).
+
+The CCPA does not apply at current scale (its thresholds are about $26.6M revenue, or buying, selling, or
 sharing data on 100,000+ California consumers); revisit if either changes.
 
 ## Canonical URLs
