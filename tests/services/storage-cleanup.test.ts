@@ -80,6 +80,24 @@ describe('sweepStaleStorage', () => {
       expect(await objectExists(BUCKETS.listingPhotos, `${b}-gallery.webp`)).toBe(false);
     }));
 
+  it('removes stale files without a photo suffix, even when named like a referenced base', () =>
+    withRollback(async () => {
+      const listingId = await newListingId();
+      const base = `${listingId}/${randomUUID()}`;
+      await putPhoto(base);
+      await putPhoto(`${base}-thumb.webp`);
+      await insertPhoto(listingId, 0, base);
+
+      const result = await sweepStaleStorage({
+        now: later(),
+        scope: { userIds: [], listingIds: [listingId] },
+      });
+
+      expect(result.photosRemoved).toBe(1);
+      expect(await objectExists(BUCKETS.listingPhotos, base)).toBe(false);
+      expect(await objectExists(BUCKETS.listingPhotos, `${base}-thumb.webp`)).toBe(true);
+    }));
+
   it('keeps a fresh unreferenced photo (mid-save)', () =>
     withRollback(async () => {
       const listingId = await newListingId();

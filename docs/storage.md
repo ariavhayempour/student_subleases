@@ -59,20 +59,35 @@ The sweep only touches objects older than 24 hours (`STALE_AFTER_MS`). That grac
 raw uploads the user has not saved yet and processed photos written by a save that has not
 committed its `listing_photos` rows yet.
 
-- **Raw uploads:** every object under `uploads/listings/{userId}/` older than 24 hours is removed.
+Stale objects are found with **one database query per bucket** against Supabase Storage's
+object index, `storage.objects`, not by listing folders through the Storage API (which took two
+API calls plus a query per folder and grew with every user and listing). Deletes still go through
+the Storage API (`removeObjects`, batches of 100), because deleting `storage.objects` rows directly
+would leave the files behind.
+
+- **Raw uploads:** every object in `uploads` under `listings/` older than 24 hours is removed.
   A successful save deletes its uploads right away, so anything left is abandoned or a failed
   delete.
-- **Processed photos:** in each `listing-photos/{listingId}/` folder, stale files are mapped to a
-  base path by stripping `-thumb.webp` / `-gallery.webp`. One query per folder checks
-  `listing_photos.storage_path` for those bases. Files whose base is unreferenced are removed, as
-  are stale files without either suffix. Deleted listings (and so deleted users) lose their rows
-  by cascade, so their photos go on the next run.
+- **Processed photos:** a stale `listing-photos` object is removed unless its base path (the name
+  without `-thumb.webp` / `-gallery.webp`) is in `listing_photos.storage_path` (a `NOT EXISTS`
+  subquery). Stale files without either suffix are always removed. Deleted listings (and so
+  deleted users) lose their rows by cascade, so their photos go on the next run.
+- **Per-run cap:** each bucket's query returns at most `MAX_REMOVALS_PER_RUN` (5,000) paths,
+  oldest first, so one run stays well inside the function timeout; any excess goes the next day.
 
-`removeObjects` deletes in batches of 100 paths. Folders are found with `listFolders`.
+**About `storage.objects`:** the service declares it as a read-only Drizzle table with only the
+long-standing core columns (`bucket_id`, `name`, `created_at`); it is not in
+`server/db/schema`, so drizzle-kit never migrates it. The server's `postgres` role can read it and
+bypasses its row-level security, on hosted Supabase as locally. Newer Storage versions add
+versioning columns (`archived_at`, `is_delete_marker`); the query ignores them because neither
+bucket is versioned. If the sweep ever fails with a permission or missing-column error, Storage's
+schema changed: check the columns in the Supabase SQL editor.
 
 `sweepStaleStorage({ now, scope })` takes an optional clock and a `scope` of `userIds` and
-`listingIds`. Without a scope it sweeps every folder in both buckets; tests always pass a scope
-holding only their own ids, because other test runs share the local buckets.
+`listingIds` (the second path segment of an upload, the first of a photo). Without a scope it
+sweeps both buckets; tests pass a scope holding only their own ids, because other test runs share
+the local buckets. `tests/services/storage-cleanup-unscoped.test.ts` covers the unscoped query with
+`removeObjects` mocked, so it records deletes instead of making them.
 
 The route does not catch storage errors: the request fails, Sentry records the error, and the next
 day's run retries whatever was left.
