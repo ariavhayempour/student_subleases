@@ -46,9 +46,11 @@ Signed-in non-admins are redirected to their home school's browse page. Admins g
   cards come back but the scroll position may not. Blocked storage means no restore.
 - **Map** (`browse-map-view.tsx`): Mapbox GeoJSON source clustering; pins for all matching
   results (not only loaded cards); hovering a card, or focusing its link with the keyboard,
-  highlights its pin unless the pin is inside a cluster; clicking a pin opens a popup for every
-  listing at that point: a mini-card (cover, rent, title) for one, or "N listings here" with rent
-  and title links for several. Panning never re-queries; "Search this area" writes `bbox`
+  highlights its pin unless the pin is inside a cluster. Listings at the same point (rounded to
+  5 decimals, about a meter; `lib/pin-stacks.ts`) share one feature and draw as a count circle
+  styled like a cluster instead of overlapping rent pills; cluster counts sum listings, not
+  points. Clicking a rent pill opens a mini-card (cover, rent, title); clicking a count circle
+  at a single point opens "N listings here" with rent and title links for each. Panning never re-queries; "Search this area" writes `bbox`
   (clamped to valid longitudes/latitudes, since a map zoomed out past one world reports
   longitudes beyond ±180, then rounded to 5 decimals). A popup whose listings are all filtered
   out is closed for good. The map stays mounted across filter changes, so filter changes do not
@@ -115,7 +117,8 @@ ST_MakeEnvelope(…, 4326)`.
 - "Load more" progress is remembered per search for the browser session, so returning to a
   search already paged through (Back, reload, or applying the same filters again) shows the
   extra cards again after a moment.
-- Several listings in one building share one pin; clicking it lists them all.
+- Several listings in one building share one count pin; clicking it lists them all. Listings a
+  few meters apart still get separate rent pills, which can overlap when zoomed in.
 
 ## Deferred
 
