@@ -158,7 +158,11 @@ falls back to `http://localhost:3000` when unset.
   let their bare URLs be indexed from outside links.
 - **sitemap.xml** lists `/`, every active school's browse page, and the five static pages. It has
   no listing URLs. It reads schools from the database, so it is `force-dynamic` (rendered
-  per request) to keep `next build` free of a database dependency.
+  per request) to keep `next build` free of a database dependency. The school list comes from the
+  10-minute school cache (`database.md`), and the proxy skips `/sitemap.xml` and `/robots.txt`,
+  so a crawler fetch costs no query and no middleware run. Next's metadata route always sends
+  `max-age=0, must-revalidate`, so a CDN cache would need a hand-written route handler instead;
+  not worth it for a handful of crawler fetches a day.
 
 Vercel adds `X-Robots-Tag: noindex` to every preview deployment, so the same robots file is safe in
 every environment. Exception: if a custom domain (e.g. a staging subdomain) is ever assigned to a
@@ -381,8 +385,9 @@ Sections, top to bottom:
    (`LandingSearch`), beside a pinned sample listing print. Under them runs the school tape.
 2. **Every term, someone leaves and someone arrives.** A pinned sheet with the term chart
    (`TermMatch`): Jan–Apr / May–Aug / Sep–Dec, a solid bar for a host away May–Aug and a hatched
-   bar for a student who needs those months, and a **Same months** mark. School buttons recolor the
-   sheet and redraw the bars.
+   bar for a student who needs those months, and a **Same months** mark, under the title **How the
+   dates line up**. It is one fixed color, Term Green (`--term-chart`), with no school buttons, so it
+   stays the same as schools are added.
 3. **Like the board, but online.** A pinned printout of one school's browse page with sample
    listings, a sample conversation with the real safety notice, and an index card on filter, map,
    and message (`LandingPreview`). It uses Michigan when that school exists, otherwise the first
@@ -422,8 +427,7 @@ after hydration and, for blocks still below the fold, sets `data-reveal="armed"`
 slightly above their spot, transparent, in `app/globals.css`), then `"in"` when the block scrolls
 into view, so each sheet settles onto the board. The term chart's bars draw in and the **Same
 months** mark lands last. Blocks already on screen are left alone, nothing is armed under
-`prefers-reduced-motion`, and without JavaScript every block renders finished. The term chart
-replays on a school change by snapping to `data-reveal="reset"` and back to `"in"`.
+`prefers-reduced-motion`, and without JavaScript every block renders finished.
 
 **Images**: the sample photos are Unsplash photos saved as WebP in `public/landing/`, each with a
 `.json` sidecar recording its source.

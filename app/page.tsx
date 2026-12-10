@@ -17,16 +17,16 @@ import { LandingReveal } from '@/app/_components/landing-reveal';
 import { LandingSearch } from '@/app/_components/landing-search';
 import { SchoolTape } from '@/app/_components/school-tape';
 import { TermMatch } from '@/app/_components/term-match';
+import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { APP_NAME } from '@/lib/app-config';
 import { BASE_OPEN_GRAPH, HOME_TITLE, homeDescription, homeJsonLd } from '@/lib/seo';
 import { siteUrl } from '@/lib/site-url';
 import { upcomingTerms } from '@/lib/terms';
 import { getActor } from '@/server/auth/get-actor';
-import { listActiveSchools } from '@/server/services/schools';
 import { getOnboardingState } from '@/server/services/users';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const shortNames = (await listActiveSchools()).map((school) => school.shortName);
+  const shortNames = (await cachedActiveSchools()).map((school) => school.shortName);
   const description = homeDescription(shortNames);
   return {
     title: { absolute: HOME_TITLE },
@@ -98,9 +98,9 @@ export default async function HomePage() {
     if (state.needsOnboarding) redirect('/onboarding');
     if (state.homeSchoolSlug) redirect(`/${state.homeSchoolSlug}`);
   }
-  const schools = await listActiveSchools();
+  const schools = await cachedActiveSchools();
   const terms = upcomingTerms(new Date());
-  const previewSchool = schools.find((school) => school.slug === 'umich') ?? schools[0];
+  const previewSchool = schools.find((school) => school.slug === 'uw-madison') ?? schools[0];
 
   return (
     <main className="flex-1">
@@ -154,7 +154,7 @@ export default async function HomePage() {
               gone, another needs a place near campus.
             </p>
           </div>
-          <TermMatch schools={schools} />
+          <TermMatch />
         </div>
       </section>
 

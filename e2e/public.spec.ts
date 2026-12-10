@@ -56,6 +56,28 @@ test('the landing search opens a school filtered to the chosen term', async ({ p
   await expect(page).toHaveURL('/umich');
 });
 
+test('the landing term chart is one color with no school buttons', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const chart = page.locator('figure').filter({ hasText: 'Same months' });
+  await expect(
+    chart.getByRole('heading', { level: 3, name: 'How the dates line up' }),
+  ).toBeVisible();
+  await expect(chart.getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('See it in your school’s colors')).toHaveCount(0);
+  const host = chart.locator('.term-bar-host');
+  expect(await host.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    'rgb(31, 122, 69)',
+  );
+  // Reduced motion skips the reveal, so the chart must already be drawn in full.
+  expect(await host.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  const mark = chart.getByText('Same months');
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    'rgb(31, 122, 69)',
+  );
+});
+
 test('unknown school slugs 404', async ({ page }) => {
   const response = await page.goto('/not-a-school');
   expect(response?.status()).toBe(404);
