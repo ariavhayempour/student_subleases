@@ -3,6 +3,8 @@
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Building2, Search } from 'lucide-react';
 import type {
+  CircleLayerSpecification,
+  FilterSpecification,
   GeoJSONFeature,
   GeoJSONSource,
   GeoJSONSourceSpecification,
@@ -24,6 +26,7 @@ import MapGL, {
 } from 'react-map-gl/mapbox';
 import { Button } from '@/components/ui/button';
 import { formatRent } from '@/lib/format';
+import { stackPinsByLocation } from '@/lib/pin-stacks';
 import type { LngLat } from '@/lib/validation/listing';
 import { clampBounds, roundBounds, type Bounds } from '@/lib/validation/search';
 import type { MapPin } from '@/server/services/search';
@@ -121,6 +124,29 @@ const PIN_LAYOUT: NonNullable<SymbolLayerSpecification['layout']> = {
   'text-offset': [0, -0.75],
 };
 
+// Clusters sum listing counts so a building with several listings counts each one.
+const CLUSTER_PROPERTIES = { count: ['+', ['get', 'count']] };
+const IS_CLUSTER: FilterSpecification = ['has', 'point_count'];
+const IS_SINGLE: FilterSpecification = ['all', ['!', IS_CLUSTER], ['==', ['get', 'count'], 1]];
+const IS_STACK: FilterSpecification = ['all', ['!', IS_CLUSTER], ['>', ['get', 'count'], 1]];
+
+function countCircle(fill: string, opacity: number): CircleLayerSpecification['paint'] {
+  return {
+    'circle-color': fill,
+    'circle-opacity': opacity,
+    'circle-radius': ['step', ['get', 'count'], 16, 10, 20, 50, 26],
+    'circle-stroke-width': 3,
+    'circle-stroke-color': '#ffffff',
+  };
+}
+
+const COUNT_LAYOUT: NonNullable<SymbolLayerSpecification['layout']> = {
+  'text-field': ['to-string', ['get', 'count']],
+  'text-font': PIN_FONT,
+  'text-size': 13,
+  'text-allow-overlap': true,
+};
+
 // GeoJSONFeature extends the GeoJSON namespace, which is not installed, so `properties` is untyped.
 function propertiesOf(feature: GeoJSONFeature): Record<string, unknown> {
   return (feature as { properties?: Record<string, unknown> | null }).properties ?? {};
@@ -157,10 +183,15 @@ export default function BrowseMapView({
   const data = useMemo<GeoJSONSourceSpecification['data']>(
     () => ({
       type: 'FeatureCollection',
-      features: pins.map((pin) => ({
+      features: stackPinsByLocation(pins).map((stack) => ({
         type: 'Feature',
-        geometry: { type: 'Point', coordinates: [pin.location.lng, pin.location.lat] },
-        properties: { id: pin.id, label: shortRent(pin.rentCents) },
+        geometry: { type: 'Point', coordinates: [stack.location.lng, stack.location.lat] },
+        properties: {
+          // Joined into one string because Mapbox stringifies array properties on query.
+          ids: stack.pins.map((pin) => pin.id).join(','),
+          count: stack.pins.length,
+          label: shortRent(stack.pins[0].rentCents),
+        },
       })),
     }),
     [pins],
@@ -203,13 +234,8 @@ export default function BrowseMapView({
     const ids: string[] = [];
     for (const hit of event.features ?? []) {
       const props = propertiesOf(hit);
-      if (
-        props.cluster_id === undefined &&
-        typeof props.id === 'string' &&
-        !ids.includes(props.id)
-      ) {
-        ids.push(props.id);
-      }
+      if (props.cluster_id !== undefined || typeof props.ids !== 'string') continue;
+      for (const id of props.ids.split(',')) if (!ids.includes(id)) ids.push(id);
     }
     const anchor = pins.find((pin) => pin.id === ids[0]);
     setSelection(anchor ? { ids, lng: anchor.location.lng, lat: anchor.location.lat } : null);
@@ -238,6 +264,12 @@ export default function BrowseMapView({
   }
 
   const dim = hoveredId ? 0.35 : 1;
+  // Ids are comma-free UUIDs, so a substring hit is an exact id match; '|' matches none.
+  const hoveredStack: FilterSpecification = [
+    'all',
+    IS_STACK,
+    ['in', hoveredId ?? '|', ['get', 'ids']],
+  ];
 
   return (
     <div
@@ -259,7 +291,7 @@ export default function BrowseMapView({
         }
         mapStyle="mapbox://styles/mapbox/streets-v12"
         style={{ width: '100%', height: '100%' }}
-        interactiveLayerIds={['clusters', 'pins']}
+        interactiveLayerIds={['clusters', 'stacks', 'pins']}
         onLoad={handleLoad}
         onClick={handleClick}
         onMoveEnd={handleMoveEnd}
@@ -283,45 +315,58 @@ export default function BrowseMapView({
             cluster
             clusterMaxZoom={14}
             clusterRadius={50}
+            clusterProperties={CLUSTER_PROPERTIES}
           >
             <Layer
               id="clusters"
               type="circle"
-              filter={['has', 'point_count']}
-              paint={{
-                'circle-color': colors.pin,
-                'circle-opacity': dim,
-                'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 50, 26],
-                'circle-stroke-width': 3,
-                'circle-stroke-color': '#ffffff',
-              }}
+              filter={IS_CLUSTER}
+              paint={countCircle(colors.pin, dim)}
             />
             <Layer
               id="cluster-count"
               type="symbol"
-              filter={['has', 'point_count']}
-              layout={{
-                'text-field': ['get', 'point_count_abbreviated'],
-                'text-font': PIN_FONT,
-                'text-size': 13,
-              }}
+              filter={IS_CLUSTER}
+              layout={COUNT_LAYOUT}
               paint={{ 'text-color': colors.onPin, 'text-opacity': dim }}
+            />
+            <Layer
+              id="stacks"
+              type="circle"
+              filter={IS_STACK}
+              paint={countCircle(colors.pin, dim)}
+            />
+            <Layer
+              id="stack-count"
+              type="symbol"
+              filter={IS_STACK}
+              layout={COUNT_LAYOUT}
+              paint={{ 'text-color': colors.onPin, 'text-opacity': dim }}
+            />
+            <Layer
+              id="stack-hovered"
+              type="circle"
+              filter={hoveredStack}
+              paint={countCircle(colors.hot, 1)}
+            />
+            <Layer
+              id="stack-hovered-count"
+              type="symbol"
+              filter={hoveredStack}
+              layout={{ ...COUNT_LAYOUT, 'text-size': 14 }}
+              paint={{ 'text-color': colors.onHot }}
             />
             <Layer
               id="pins"
               type="symbol"
-              filter={['!', ['has', 'point_count']]}
+              filter={IS_SINGLE}
               layout={{ ...PIN_LAYOUT, 'icon-image': PIN_IMAGE }}
               paint={{ 'text-color': colors.onPin, 'icon-opacity': dim, 'text-opacity': dim }}
             />
             <Layer
               id="pin-hovered"
               type="symbol"
-              filter={[
-                'all',
-                ['!', ['has', 'point_count']],
-                ['==', ['get', 'id'], hoveredId ?? ''],
-              ]}
+              filter={['all', IS_SINGLE, ['==', ['get', 'ids'], hoveredId ?? '']]}
               layout={{ ...PIN_LAYOUT, 'icon-image': HOT_PIN_IMAGE, 'text-size': 14 }}
               paint={{
                 'text-color': colors.onHot,

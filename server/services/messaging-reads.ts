@@ -26,6 +26,7 @@ import { isPublicListing, noBlockWith } from './listing-sql';
 import { composerStateWithBlock, toMessageView } from './messaging';
 import { getBlockState } from './moderation';
 import { photoUrls } from './photos';
+import { isOutsideHomeSchool } from './school-lock';
 
 export type Participant = { id: string; displayName: string };
 
@@ -47,6 +48,7 @@ export type ThreadListing = {
   address: string;
   rentCents: number;
   unit: string | null;
+  unitHidden: boolean; // the listing has a unit this viewer may not see
   linkable: boolean; // the viewer can open the listing page
 };
 
@@ -55,16 +57,17 @@ export type ThreadView = {
   viewerId: string;
   listing: ThreadListing | null;
   otherUser: Participant | null;
+  unitSharing: { shared: boolean } | null; // set only for the host when sharing is possible
   composer: ComposerState;
   messages: MessageView[]; // oldest first
   hasEarlier: boolean;
 };
 
-export type ConversationStart = {
-  existingConversationId: string | null;
-  listing: ThreadListing; // unit is always null here
-  host: Participant;
-};
+// 'locked' carries no host data: students may not see or message another school's host.
+export type ConversationStart =
+  | { kind: 'existing'; conversationId: string }
+  | { kind: 'locked'; listingPath: string }
+  | { kind: 'new'; listing: ThreadListing; host: Participant }; // unit is always null here
 
 const conversationNotFound = (): NotFound => new NotFound('Conversation not found');
 
@@ -165,6 +168,7 @@ export function toThreadListing(
   row: ThreadListingRow,
   unit: string | null,
   linkable: boolean,
+  unitHidden: boolean,
 ): ThreadListing {
   return {
     id: row.id,
@@ -174,6 +178,7 @@ export function toThreadListing(
     address: row.address,
     rentCents: row.rentCents,
     unit,
+    unitHidden,
     linkable,
   };
 }
@@ -233,6 +238,8 @@ export async function getThread(actor: Actor, conversationId: string): Promise<T
   const block = other ? await getBlockState(user.userId, other.id) : null;
   const blocked = block !== null && (block.viewerBlocked || block.blockedByOther);
   const page = await fetchMessages(conversation.id, null);
+  const isHost = conversation.hostId === user.userId;
+  const seesUnit = isHost || (conversation.unitSharedAt !== null && !blocked);
 
   return {
     id: conversation.id,
@@ -252,11 +259,16 @@ export async function getThread(actor: Actor, conversationId: string): Promise<T
               address: row.address,
               rentCents: row.rentCents,
             },
-            row.unit,
+            seesUnit ? row.unit : null,
             row.ownerId === user.userId || (row.isPublic && !blocked),
+            row.unit !== null && !seesUnit && !blocked,
           )
         : null,
     otherUser: other ?? null,
+    unitSharing:
+      isHost && row.listingId !== null && row.unit !== null && other && !blocked
+        ? { shared: conversation.unitSharedAt !== null }
+        : null,
     composer:
       other && block ? await composerStateWithBlock(user.userId, other.id, block) : 'deleted_user',
     ...page,
@@ -300,6 +312,7 @@ export async function getConversationStart(
     .select({
       id: listings.id,
       title: listings.title,
+      schoolId: listings.schoolId,
       schoolSlug: schools.slug,
       coverPath: listingPhotos.storagePath,
       address: listings.address,
@@ -324,9 +337,13 @@ export async function getConversationStart(
     .select({ id: conversations.id })
     .from(conversations)
     .where(and(eq(conversations.listingId, listingId), eq(conversations.renterId, user.userId)));
+  if (existing) return { kind: 'existing', conversationId: existing.id };
+  if (await isOutsideHomeSchool(user, row.schoolId)) {
+    return { kind: 'locked', listingPath: `/${row.schoolSlug}/listings/${row.id}` };
+  }
   return {
-    existingConversationId: existing?.id ?? null,
-    listing: toThreadListing(row, null, true),
+    kind: 'new',
+    listing: toThreadListing(row, null, true, false),
     host: { id: row.hostId, displayName: row.hostName },
   };
 }

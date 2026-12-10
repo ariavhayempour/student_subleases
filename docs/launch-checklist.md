@@ -30,6 +30,8 @@ here, only variable names.
       (`app/layout.tsx` builds `metadataBase` from it).
 - [ ] `CRON_SECRET` set. After the first production deploy, the cron for `/api/cron/cleanup`
       (daily) is visible under Project, Cron Jobs.
+- [ ] Project → Analytics: Web Analytics enabled (`<Analytics />` is mounted in
+      `app/layout.tsx`); after deploy, page views appear.
 - [ ] `SENTRY_AUTH_TOKEN` set (Production and Preview).
 - [x] Firewall rule `Per-IP rate limit` (300 requests / 60 s per IP, not `/_next/`) published
       2026-11-06 in **Log** mode (see `rate-limits.md`).
@@ -56,7 +58,9 @@ here, only variable names.
 
 ## Supabase production project
 
-- [ ] Migrations applied (merge to `main` runs `migrate.yml` against production).
+- [ ] Migrations applied (a merge to `main` that changes `server/db/migrations/**` runs
+      `migrate.yml` against production; otherwise run it manually: Actions → Migrate → target
+      `production`).
 - [ ] GitHub `production` environment has the `PRODUCTION_DATABASE_DIRECT_URL` secret that
       `migrate.yml` uses (see `environment.md`).
 - [ ] Buckets created in the dashboard with the `storage.md` settings:

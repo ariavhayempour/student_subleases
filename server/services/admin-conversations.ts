@@ -96,6 +96,7 @@ export async function loadAdminConversation(
             },
             row.unit,
             true,
+            false,
           )
         : null,
     host: row.hostId ? { id: row.hostId, displayName: row.hostName ?? '' } : null,

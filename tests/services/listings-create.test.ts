@@ -89,7 +89,7 @@ describe('createListing', () => {
         reviewStatus: 'pending',
         status: 'active',
         rentCents: 95_000,
-        genderPreference: 'women',
+        genderPreference: 'any',
         privateBathroom: null,
         roomType: 'shared',
         roomFeatures: ['desk', 'lamp'],

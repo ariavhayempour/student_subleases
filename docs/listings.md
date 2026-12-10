@@ -31,7 +31,8 @@
   (`server/services/school-lock.ts`). The page shows a disabled, locked "Message host", hides Save
   and Report, and says why.
 - **Rate limits:** 5 new listings per rolling 24 h per non-admin (listings table); 20 signed photo upload URLs
-  per user per clock hour, counted when issued (`RATE_LIMITS.photoUploads`; see `rate-limits.md`).
+  per user per clock hour, counted when issued (`RATE_LIMITS.photoUploads`); 5 status changes and
+  deletes per user per clock hour, shared (`RATE_LIMITS.listingChanges`). See `rate-limits.md`.
 - **Limit-check order:** photo processing (sharp) is the expensive step, and raw uploads survive a
   failed save, so a rejected save could otherwise be replayed to re-run sharp. `createListing`
   pre-checks both the cap and the 5/day limit before processing. `updateListing` pre-checks the
@@ -52,14 +53,20 @@
 - **Stale edits:** `updateListing` re-reads the listing (`FOR UPDATE`) and its photo ids inside
   the transaction and throws `Conflict` if the review status or photo set changed since the edit
   began (for example an admin hid the listing). Sharp work stays outside the transaction.
-- **Normalization:** `private_bathroom` is NULL unless `roommates_count > 0`; blank unit → NULL;
-  `room_features` and `amenities` are de-duplicated.
+- **Normalization:** `private_bathroom` is NULL and `gender_preference` is `any` unless
+  `roommates_count > 0`; blank unit → NULL; `room_features` and `amenities` are de-duplicated.
+- **Gender preference is shared-living only.** The federal Fair Housing Act (42 USC 3604(c)) bars
+  sex preferences in housing ads except where tenants share living areas (a kitchen, bathroom, or
+  common room); California (Gov. Code 12927) and Wisconsin (106.50) have the same carve-out. So
+  the form asks only when roommates > 0, the service stores `any` otherwise, and migration `0017`
+  reset existing whole-unit listings to `any`. Requiring the question on every listing is what
+  cost Roommates.com its Section 230 protection (9th Cir. 2008).
 - **Form model:** the details step reveals groups in order, each once the previous is answered
   (`lib/listing-reveal.ts`; edit mode shows all): property type (`apartment` or `house`, fixed after
   creation; the new-listing picker also shows a disabled "Parking spot (coming soon)" option, not
-  in `LISTING_TYPES`) → bedrooms, bathrooms, roommates (0 reads "No roommates") → gender preference (always
-  asked) → room type (`single` or `shared`) → room features, furnished, and a private-bathroom
-  answer when roommates > 0 → amenities. `amenities` must come from the list for the property type
+  in `LISTING_TYPES`) → bedrooms, bathrooms, roommates (0 reads "No roommates") → gender preference (only
+  when roommates > 0; setting roommates to 0 resets it to `any`) → room type (`single` or `shared`) together with room features, furnished, and a
+  private-bathroom answer when roommates > 0 → amenities (once room type is chosen). `amenities` must come from the list for the property type
   (`HOUSE_AMENITIES` or `APARTMENT_AMENITIES` in `lib/listing-options.ts`); on a house edit,
   stored amenities outside the house list are dropped on load.
 - **Legacy `room` type:** migration `0011` converted `room` listings to `apartment` and kept the
@@ -75,10 +82,14 @@
 
 ## Unit privacy
 
-`getListingDetail` returns `unit` only to the owner, admins, and a renter with a conversation on
-that listing (it sets `conversationId`, the viewer's conversation as renter, which also drives the
-button below). The unit also shows in the thread header to both participants. It is never in Open
-Graph tags, cards, `/me/listings`, the inbox, or Realtime payloads (see `messaging.md`).
+`getListingDetail` returns `unit` only to the owner, admins, and a renter whose conversation on
+that listing the host has shared the unit with (`conversations.unit_shared_at` is set). It also
+sets `conversationId`, the viewer's conversation as renter, which drives the button below; having
+a conversation alone no longer reveals the unit. The host shares and stops sharing from the thread
+header (see `messaging.md`, Unit sharing). The unit is never in Open Graph tags, cards,
+`/me/listings`, the inbox, or Realtime payloads. `hasUnit` tells the page a unit exists without revealing it, so the
+private-unit note shows only on listings that have one ("in your conversation" for a renter who
+has one, "after you message them" for everyone else).
 
 A visitor who blocked the owner, or was blocked by them, gets a 404 for the listing.
 

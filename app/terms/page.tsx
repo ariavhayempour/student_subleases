@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <StaticPage title="Terms of Use" lastUpdated="November 4, 2026">
+    <StaticPage title="Terms of Use" lastUpdated="December 9, 2026">
       <p>
-        These terms apply to everyone who uses {APP_NAME} (&quot;we&quot;, &quot;us&quot;). By
-        creating an account or using the site, you agree to them. If you do not agree, do not use
-        the site.
+        These terms apply to everyone who uses {APP_NAME} (&quot;we&quot;, &quot;us&quot;). You
+        agree to them when you create an account, and by using the site. If you do not agree, do not
+        use the site.
       </p>
 
       <h2>Who can use {APP_NAME}</h2>
@@ -47,6 +47,17 @@ export default function TermsPage() {
         </li>
       </ul>
 
+      <h2>Fair housing</h2>
+      <p>
+        Listings and messages must follow federal, state, and local fair housing laws. Do not state
+        a preference, limit, or requirement based on race, color, religion, sex, disability,
+        familial status, national origin, or any other trait protected where the place is located
+        (such as sexual orientation, gender identity, marital status, or source of income). The one
+        exception is a gender preference for a place where the renter will share a kitchen,
+        bathroom, or living space with you, which the law allows; the listing form offers it only
+        then. We remove listings that break this rule.
+      </p>
+
       <h2>What is not allowed</h2>
       <ul>
         <li>Scams, fake listings, or listings for a place you cannot sublease.</li>
@@ -66,6 +77,33 @@ export default function TermsPage() {
         and users from the site.
       </p>
 
+      <h2>Copyright</h2>
+      <p>
+        Only post photos and text you own or have permission to use. If you believe something on{' '}
+        {APP_NAME} infringes your copyright, send a notice through our{' '}
+        <Link href="/contact">contact page</Link> that includes:
+      </p>
+      <ul>
+        <li>
+          your name, address, phone number, and email, and your physical or electronic signature;
+        </li>
+        <li>the work you believe was copied;</li>
+        <li>a link to the listing or page where it appears;</li>
+        <li>
+          a statement that you believe in good faith the use is not authorized by the owner, its
+          agent, or the law; and
+        </li>
+        <li>
+          a statement, under penalty of perjury, that your notice is accurate and that you are the
+          owner or authorized to act for the owner.
+        </li>
+      </ul>
+      <p>
+        We remove material named in a valid notice. If your material was removed and you believe it
+        was a mistake, you can send a counter-notice through the same page. We end the accounts of
+        users who repeatedly infringe.
+      </p>
+
       <h2>Subleases are between you and the other student</h2>
       <p>
         {APP_NAME} is free and does not handle payments. We do not own, inspect, or manage any
@@ -79,7 +117,8 @@ export default function TermsPage() {
         The site is provided &quot;as is&quot;. We do not guarantee that listings are accurate, that
         the site will always be available, or that any sublease will work out. To the fullest extent
         the law allows, we are not liable for losses that come from using the site or from dealings
-        between users.
+        between users. Some states do not allow certain warranties to be excluded or liability to be
+        limited, so some of these limits may not apply to you.
       </p>
 
       <h2>Ending your account</h2>
@@ -90,14 +129,28 @@ export default function TermsPage() {
 
       <h2>Changes</h2>
       <p>
-        We may update these terms. When we do, we will change the date at the top of this page.
-        Using the site after a change means you accept the new terms.
+        We may update these terms. When we do, we will post the new version here and change the date
+        at the top of this page. For a significant change, we will also tell you on the site or by
+        email before it takes effect. Using the site after a change takes effect means you accept
+        the new terms; if you do not, you can delete your account.
+      </p>
+
+      <h2>Governing law</h2>
+      <p>
+        These terms are governed by the laws of the State of Wisconsin, except where the law of the
+        state you live in gives you rights that cannot be waived.
       </p>
 
       <h2>Contact</h2>
       <p>
         Questions about these terms? <Link href="/contact">Contact us</Link>. See also our{' '}
-        <Link href="/privacy">Privacy Policy</Link>.
+        <Link href="/privacy">Privacy Policy</Link>. {APP_NAME} is free: we charge no fees to post,
+        browse, or message.
+      </p>
+      <p>
+        California users: you may contact the Complaint Assistance Unit of the Division of Consumer
+        Services of the California Department of Consumer Affairs in writing at 1625 North Market
+        Blvd., Suite N 112, Sacramento, CA 95834, or by phone at (800) 952-5210.
       </p>
     </StaticPage>
   );

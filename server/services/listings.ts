@@ -52,7 +52,7 @@ function toColumns(data: ListingData): Omit<typeof listings.$inferInsert, 'owner
     bathrooms: data.bathrooms,
     roommatesCount: data.roommatesCount,
     privateBathroom: hasRoommates(data.roommatesCount) ? data.privateBathroom : null,
-    genderPreference: data.genderPreference,
+    genderPreference: hasRoommates(data.roommatesCount) ? data.genderPreference : 'any',
     roomType: data.roomType,
     roomFeatures: [...new Set(data.roomFeatures)],
     address: data.address,

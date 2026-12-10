@@ -67,9 +67,11 @@ export function GuidedDetails({ form, lockType, showAll }: GuidedDetailsProps) {
   });
   const roommatesField = register('roommatesCount', {
     setValueAs: (value: string) => (value === '' || value == null ? Number.NaN : Number(value)),
-    // The bathroom answer only exists alongside roommates.
+    // The bathroom and gender answers only exist alongside roommates.
     onChange: (event: { target: { value: string } }) => {
-      if (Number(event.target.value) === 0) setValue('privateBathroom', null);
+      if (Number(event.target.value) !== 0) return;
+      setValue('privateBathroom', null);
+      setValue('genderPreference', 'any');
     },
   });
 
@@ -174,6 +176,10 @@ export function GuidedDetails({ form, lockType, showAll }: GuidedDetailsProps) {
               </option>
             ))}
           </select>
+          <p id="genderPreference-hint" className={hintClass}>
+            Only for shared places: fair housing law allows a gender preference only when you share
+            a kitchen, bathroom, or living space.
+          </p>
           <FieldError id="genderPreference-error" message={errors.genderPreference?.message} />
         </div>
       )}

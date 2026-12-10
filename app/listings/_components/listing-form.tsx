@@ -300,7 +300,8 @@ export function ListingForm({
             </div>
           </div>
           <p className={hintClass}>
-            The street address is public. The unit number is shown only to people who message you.
+            The street address is public. The unit number stays private until you share it with
+            someone in your messages.
           </p>
           {farFromCampus && school && (
             <p

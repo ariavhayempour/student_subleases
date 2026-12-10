@@ -103,6 +103,9 @@ test('a renter messages a host, they reply live, and the host blocks the renter'
     renterPage.getByRole('heading', { level: 1, name: 'Zebracorn sublet with balcony' }),
   ).toBeVisible();
   await expect(renterPage.getByText('Unit 4B')).toHaveCount(0);
+  await expect(
+    renterPage.getByText('The host can share it with you after you message them.'),
+  ).toBeVisible();
   await renterPage.getByRole('link', { name: 'Message host' }).click();
   await expect(renterPage).toHaveURL(/\/messages\/new\?listing=/);
   await expect(renterPage.getByText(SAFETY_NOTICE)).toBeVisible();
@@ -112,7 +115,9 @@ test('a renter messages a host, they reply live, and the host blocks the renter'
   await expect(renterPage).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
   const renterLog = renterPage.getByRole('log', { name: 'Messages' });
   await expect(renterLog).toContainText(RENTER_MESSAGE);
-  await expect(renterPage.locator('main header').filter({ hasText: 'Unit 4B' })).toBeVisible();
+  const renterHeader = renterPage.locator('main header');
+  await expect(renterHeader.filter({ hasText: 'Unit 4B' })).toHaveCount(0);
+  await expect(renterHeader).toContainText("hasn't shared the unit number yet");
 
   await expect(hostPage.getByRole('link', { name: 'Messages, 1 unread' })).toBeVisible({
     timeout: 15_000,
@@ -127,6 +132,23 @@ test('a renter messages a host, they reply live, and the host blocks the renter'
   await hostPage.getByRole('textbox', { name: 'Message' }).fill(HOST_REPLY);
   await hostPage.getByRole('textbox', { name: 'Message' }).press('Enter');
   await expect(renterLog).toContainText(HOST_REPLY, { timeout: 15_000 });
+
+  const shareButton = hostPage.getByRole('button', { name: /^Share unit number with / });
+  const stopButton = hostPage.getByRole('button', { name: /^Stop sharing unit number with / });
+  await shareButton.click();
+  await expect(hostPage.locator('main header').getByRole('status')).toContainText(
+    /Unit number shared with /,
+  );
+  await expect(stopButton).toBeFocused();
+  await renterPage.reload();
+  await expect(renterHeader.filter({ hasText: 'Unit 4B' })).toBeVisible();
+  await stopButton.click();
+  await expect(hostPage.locator('main header').getByRole('status')).toContainText(
+    /no longer shared/,
+  );
+  await expect(shareButton).toBeFocused();
+  await renterPage.reload();
+  await expect(renterHeader.filter({ hasText: 'Unit 4B' })).toHaveCount(0);
 
   await hostPage.locator('summary').filter({ hasText: 'Conversation options' }).click();
   await hostPage.getByRole('button', { name: 'Block user' }).click();

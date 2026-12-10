@@ -29,7 +29,7 @@ async function hostWithListing(overrides: Parameters<typeof insertListing>[2] = 
 }
 
 describe('getListingDetail visibility', () => {
-  it('returns the renter conversation id, and the unit with it', () =>
+  it('returns the renter conversation id without the unit', () =>
     withRollback(async () => {
       const { owner, listing } = await hostWithListing();
       const renter = await createUser();
@@ -40,7 +40,7 @@ describe('getListingDetail visibility', () => {
         .values({ listingId: listing.id, hostId: owner.id, renterId: renter.id })
         .returning();
       const after = await getListingDetail(actorFor(renter.id), listing.id);
-      expect(after).toMatchObject({ conversationId: conversation.id, unit: '4B' });
+      expect(after).toMatchObject({ conversationId: conversation.id, unit: null });
       const ownerView = await getListingDetail(actorFor(owner.id), listing.id);
       expect(ownerView.conversationId).toBeNull();
     }));
@@ -116,14 +116,49 @@ describe('getListingDetail visibility', () => {
       await expect(getListingDetail(ANONYMOUS, endedYesterday.id)).rejects.toBeInstanceOf(NotFound);
     }));
 
-  it('shows the unit to a renter with a conversation on the listing', () =>
+  it('shows the unit to a renter only while the host shares it', () =>
     withRollback(async () => {
       const { owner, listing } = await hostWithListing();
       const renter = await createUser();
-      await db()
+      const [conversation] = await db()
         .insert(conversations)
-        .values({ listingId: listing.id, hostId: owner.id, renterId: renter.id });
+        .values({ listingId: listing.id, hostId: owner.id, renterId: renter.id })
+        .returning();
+      const share = (unitSharedAt: Date | null) =>
+        db()
+          .update(conversations)
+          .set({ unitSharedAt })
+          .where(eq(conversations.id, conversation.id));
+      await share(new Date());
       expect((await getListingDetail(actorFor(renter.id), listing.id)).unit).toBe('4B');
+      await share(null);
+      expect((await getListingDetail(actorFor(renter.id), listing.id)).unit).toBeNull();
+    }));
+
+  it('says whether a unit exists without revealing it', () =>
+    withRollback(async () => {
+      const { owner, school, listing } = await hostWithListing();
+      const noUnit = await insertListing(owner.id, school.id, { ...live, unit: null });
+      expect(await getListingDetail(ANONYMOUS, listing.id)).toMatchObject({
+        unit: null,
+        hasUnit: true,
+      });
+      expect((await getListingDetail(ANONYMOUS, noUnit.id)).hasUnit).toBe(false);
+    }));
+
+  it('does not carry a share across listings', () =>
+    withRollback(async () => {
+      const { owner, school, listing } = await hostWithListing();
+      const other = await insertListing(owner.id, school.id, live);
+      const renter = await createUser();
+      await db().insert(conversations).values({
+        listingId: listing.id,
+        hostId: owner.id,
+        renterId: renter.id,
+        unitSharedAt: new Date(),
+      });
+      expect((await getListingDetail(actorFor(renter.id), listing.id)).unit).toBe('4B');
+      expect((await getListingDetail(actorFor(renter.id), other.id)).unit).toBeNull();
     }));
 
   it('hides listings when a block exists in either direction', () =>

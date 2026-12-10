@@ -59,6 +59,8 @@ export async function createThrowawayUser(): Promise<{ id: string; displayName: 
     last_name: LAST_NAME,
     password: randomBytes(24).toString('base64url'),
     private_metadata: { e2eThrowaway: true },
+    // Required while the instance demands consent to the Terms at sign-up.
+    legal_accepted_at: new Date().toISOString(),
   });
   const displayName = `${FIRST_NAME} ${LAST_NAME.charAt(0)}.`;
   const sql = connect();

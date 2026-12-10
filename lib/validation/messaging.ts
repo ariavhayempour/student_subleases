@@ -26,3 +26,9 @@ export const earlierMessagesSchema = z.object({
 export const blockInputSchema = z.object({
   userId: z.string().min(1).max(100),
 });
+
+// The id stays a plain string so a malformed one reads as not found, like the other thread actions.
+export const unitSharingSchema = z.object({
+  conversationId: z.string(),
+  shared: z.boolean(),
+});

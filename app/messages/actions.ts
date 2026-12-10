@@ -5,7 +5,12 @@ import { runAction, type ActionResult } from '@/app/_lib/action-result';
 import type { MessageView } from '@/lib/messaging-options';
 import { getActor } from '@/server/auth/get-actor';
 import { blockUser, unblockUser } from '@/server/services/moderation';
-import { markConversationRead, sendMessage, startConversation } from '@/server/services/messaging';
+import {
+  markConversationRead,
+  sendMessage,
+  setUnitShared,
+  startConversation,
+} from '@/server/services/messaging';
 import { getUnreadCount, listEarlierMessages } from '@/server/services/messaging-reads';
 
 function revalidateMessages<T>(result: ActionResult<T>): ActionResult<T> {
@@ -57,6 +62,16 @@ export async function blockUserAction(userId: string): Promise<ActionResult<void
 export async function unblockUserAction(userId: string): Promise<ActionResult<void>> {
   const actor = await getActor();
   return revalidateMessages(await runAction(() => unblockUser(actor, { userId })));
+}
+
+export async function setUnitSharedAction(
+  conversationId: string,
+  shared: boolean,
+): Promise<ActionResult<void>> {
+  const actor = await getActor();
+  return revalidateMessages(
+    await runAction(() => setUnitShared(actor, { conversationId, shared })),
+  );
 }
 
 export async function getUnreadCountAction(): Promise<number> {

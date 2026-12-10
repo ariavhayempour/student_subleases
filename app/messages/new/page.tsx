@@ -10,7 +10,9 @@ export default async function NewConversationPage({ searchParams }: PageProps<'/
   if (!listingId) notFound();
   const actor = await requireOnboardedUser();
   const start = await orNotFound(getConversationStart(actor, listingId));
-  if (start.existingConversationId) redirect(`/messages/${start.existingConversationId}`);
+  if (start.kind === 'existing') redirect(`/messages/${start.conversationId}`);
+  // The listing page shows the locked button and why another school's host can't be messaged.
+  if (start.kind === 'locked') redirect(start.listingPath);
   return (
     <div className="flex h-full flex-col">
       <ThreadHeader listing={start.listing} otherUser={start.host} showMenu={false} />

@@ -12,19 +12,47 @@ Public static pages, the site footer, the contact form, and `robots.txt` / `site
 | `/privacy` | `app/privacy/page.tsx` | Privacy Policy; dated "Last updated"                          |
 | `/contact` | `app/contact/page.tsx` | Web3Forms contact form (`contact-form.tsx`)                   |
 
-All five are public and indexable. `/schools` reads `listActiveSchools()`; the landing page's
-"Browse a school" link, the signed-out header, the footer, and the signed-out "All schools" link
-in a school page's band point to it. They render per request, because the root layout reads the
-request path to pick the school colors (see `design-system.md`). They share `app/_components/static-page.tsx` (title,
-optional "Last updated" line (all but `/schools`), and prose styling for `h2`, `p`, `ul`, `a`). The slugs are already
+All five are public and indexable. `/schools` reads `listActiveSchools()`; the signed-out header's
+**Browse schools**, the footer's **Schools**, and the signed-out "All schools" link in a school
+page's band point to it. They render per request, because the root layout reads the
+request path to pick the school colors (see `design-system.md`). `/about`, `/terms`, and `/privacy` share
+`app/_components/static-page.tsx` (title, a "Last updated" line on Terms and Privacy, and prose
+styling for `h2`, `p`, `ul`, `a`); `/schools` and `/contact` compose `BoardBand` and `BoardWork`
+directly. The slugs are already
 in `lib/reserved-slugs.ts`, so no school can take them.
 
 **Policy copy** covers what the spec requires the Terms and Privacy Policy to disclose, and the
 owner chose an 18+ minimum age. The copy is a plain-language draft, not legal advice: have it
 reviewed before launch, and update the "Last updated" date with every change. When behaviour changes
-(what is stored, who sees it, what deletion removes, which providers are used), update
+(what is stored, who sees it, who it is shared with, what deletion removes), update
 `app/privacy/page.tsx` in the same PR. The safety tip and the "Deleted user" label are read from
 `lib/messaging-options.ts` so they match the messaging UI.
+
+**Required privacy-policy disclosures.** California's CalOPPA (Bus. & Prof. Code § 22575) and
+Delaware's DOPPA (6 Del. C. § 1205C) require the policy to list the categories of information
+collected and the categories of third parties it is shared with (categories, not vendor names),
+describe how users update their information, describe how policy changes are announced, give an
+effective date, say how the site responds to Do Not Track, and say whether other parties may collect
+information across websites. `tests/app/privacy.test.ts` checks that each section is present.
+
+**Required Terms of Use content.** `tests/app/terms.test.ts` checks each of these sections:
+
+- _Fair housing:_ the Fair Housing Act (42 USC 3604(c)) bars stating a preference based on a
+  protected class in a housing ad. The one exception, a gender preference for shared living, is
+  the only one the listing form offers (`listings.md`).
+- _Copyright:_ how to send a copyright (DMCA, 17 USC 512) notice and counter-notice, and the
+  repeat-infringer policy. Notices go to `/contact` until a designated agent is registered with
+  the U.S. Copyright Office; the agent's contact details then go on this page. The safe harbor
+  needs that registration (tracked in the GitHub issue labeled `legal compliance`).
+- _Changes:_ a significant change needs advance notice on the site or by email. Silently
+  updating the date doesn't bind existing users (Douglas v. U.S. District Court, 9th Cir. 2007).
+- _Liability:_ the "may not apply to you" carve-out for states that limit disclaimers.
+- _Governing law:_ Wisconsin (the owner's choice, 2026-12-09).
+- _California:_ the Department of Consumer Affairs complaint contact (Civ. Code 1789.3). The
+  operator's name and address are still to be added (same issue).
+
+The CCPA does not apply at current scale (its thresholds are about $26.6M revenue, or buying, selling, or
+sharing data on 100,000+ California consumers); revisit if either changes.
 
 ## Canonical URLs
 
@@ -42,14 +70,28 @@ bottom with `mt-auto` (the body is a flex column). From `sm` up it is a three-co
 affiliated with any university." on the left, a GitHub link to the public repo centered, and the
 page links (Schools first) on the right. Below `sm` the three stack, left-aligned.
 
-**Signed-out header:** Home, Browse schools, and How it works links (desktop), FAQ, plus Sign in
-and Sign up. The
-brand always links to `/` for signed-out visitors, even on a school page; signed in, it links to
-the current school (`header-brand.tsx`, via Clerk `useAuth`).
-
-It renders nothing on `/messages` and `/messages/*`: that screen is sized to exactly the viewport
-below the header and its stripe (`h-[calc(100dvh-4.5rem)]`), so a footer would make the whole page scroll. That is
+The footer renders nothing on `/messages` and `/messages/*`: that screen fills the viewport below
+the 64px header and its 1px border (`h-[calc(100dvh-4rem-1px)]`, `messages-shell.tsx`), so a
+footer would make the whole page scroll. That is
 why the footer is a client component (`usePathname`).
+
+## Header
+
+Signed out (`site-header.tsx`): Home, Browse schools, and How it works from `md` up; FAQ always;
+Sign in from `sm` up; and the ink **Create free account** button, which reads **Sign up** on
+phones. The brand always links to `/` for signed-out visitors, even on a school page; signed in,
+it links to the current school (`header-brand.tsx`, via Clerk `useAuth`).
+
+## Root layout extras
+
+- Page titles use the template `%s · APP_NAME`; the landing sets an absolute title.
+- Vercel Web Analytics (`<Analytics />` from `@vercel/analytics/next`) is mounted in the root
+  layout. The Privacy Policy lists its fields under "Technical"; keep them in step with Vercel's analytics
+  docs (`tests/app/privacy.test.ts`).
+- `app/favicon.ico` and `app/apple-icon.png` (Apple touch icon) are file-convention icons; the
+  proxy matcher skips them (see `auth.md`).
+- `app/not-found.tsx`, `app/error.tsx` (reports to Sentry), and `app/global-error.tsx` render the
+  cork-and-pinned-paper look.
 
 ## Contact form (Web3Forms)
 
@@ -97,7 +139,7 @@ access key. No server code, dependency, or environment variable is involved.
   hCaptcha script instead.
 - **Failures:** network errors, HTTP 429, non-JSON responses, and `success: false` all show an
   inline error; the form keeps what was typed.
-- **Privacy:** Web3Forms and hCaptcha are listed as providers in the Privacy Policy.
+- **Privacy:** the Privacy Policy lists what the contact form collects (name, email, message).
 - **Abuse reports** go through the in-app Report options, not this form; the page says so.
 
 ## robots.txt and sitemap.xml
@@ -123,7 +165,7 @@ non-production branch, Vercel omits that header and staging must add its own `no
 
 ## Tests
 
-- `tests/lib/contact.test.ts`: schema (topics, the school name rule), `parseContactTopic`, payload,
+- `tests/lib/contact.test.ts`: schema (topics, the school name rule, the 150-word cap), `parseContactTopic`, payload,
   and every failure path of `submitContactMessage` with a fake `fetch`.
 - `tests/lib/terms.test.ts`: the landing search's term list (`upcomingTerms`).
 - `tests/lib/site-url.test.ts`: `siteUrl()`.

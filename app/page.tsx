@@ -50,7 +50,7 @@ const RULES = [
     icon: DoorClosed,
     term: 'Unit number kept private',
     detail:
-      'Listings show the street. The unit only shows to students in a conversation with the host.',
+      'Listings show the street. The unit only shows to students the host chooses to share it with.',
   },
 ];
 
@@ -69,7 +69,7 @@ const FAQ = [
   },
   {
     q: 'Is my address public?',
-    a: 'The street shows on the listing and the map. Your unit number only shows to students who are in a conversation with you.',
+    a: 'The street shows on the listing and the map. Your unit number stays hidden until you share it with a student in your conversation, and you can stop sharing at any time.',
   },
   {
     q: 'How do I pay rent?',

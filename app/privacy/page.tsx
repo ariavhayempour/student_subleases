@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <StaticPage title="Privacy Policy" lastUpdated="November 4, 2026">
+    <StaticPage title="Privacy Policy" lastUpdated="December 9, 2026">
       <p>
         This policy explains what {APP_NAME} collects, who can see it, and how you can delete it. We
-        do not sell your information, show ads, or use third-party analytics.
+        do not sell your information, show ads, or use advertising trackers.
       </p>
 
       <h2>What we collect</h2>
@@ -42,8 +42,9 @@ export default function PrivacyPage() {
           <strong>Contact form:</strong> the name, email address, and message you send us.
         </li>
         <li>
-          <strong>Technical:</strong> cookies that keep you signed in, and error reports (with your
-          account ID and the page you were on) when something breaks.
+          <strong>Technical:</strong> cookies that keep you signed in, error reports (with your
+          account ID and the page you were on) when something breaks, and anonymous visit statistics
+          (pages viewed, referrer, country, operating system, browser, and device type; no cookies).
         </li>
       </ul>
 
@@ -56,8 +57,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Public listings show the street address, map location, photos, and details to anyone,
-          signed in or not. The unit number is shown only to users who have messaged the host about
-          that listing.
+          signed in or not. The unit number is shown only to a user the host chooses to share it
+          with in their conversation, and the host can stop sharing it at any time.
         </li>
         <li>
           When you upload a photo, we remove its location data and other camera metadata before
@@ -77,23 +78,39 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Services we use</h2>
-      <p>We share information with these providers only so they can run the site for us:</p>
+      <h2>Who we share it with</h2>
+      <p>We do not sell your information or share it for advertising. We share it only with:</p>
       <ul>
-        <li>Clerk: sign-in and account management.</li>
-        <li>Supabase: database, photo storage, and live message delivery.</li>
-        <li>Vercel: website hosting.</li>
         <li>
-          Mapbox: maps and address search. When you type an address while posting, it is sent to
-          Mapbox to find matching places.
+          <strong>Other users and the public,</strong> as described above.
         </li>
-        <li>Sentry: error reports.</li>
-        <li>Web3Forms: delivers contact form messages to us by email.</li>
         <li>
-          hCaptcha: the check on the contact form, which tells people from bots. It runs only on the
-          contact page.
+          <strong>Service providers</strong> that run the site for us: website hosting and visit
+          statistics, sign-in and account management, database and photo storage, live message
+          delivery, maps and address search, error reporting, contact form delivery, and spam
+          protection on the contact form.
+        </li>
+        <li>
+          <strong>Authorities or others when the law requires it,</strong> or when we need to
+          protect someone&apos;s safety or enforce our <Link href="/terms">Terms</Link>.
         </li>
       </ul>
+
+      <h2>Tracking across websites</h2>
+      <p>
+        We do not track you across other websites, and we do not allow advertising networks on the
+        site. The maps, the address search, and the spam check on the contact form load from the
+        companies that provide them. Those companies receive your IP address and browser details and
+        may collect information about your activity under their own privacy policies. Because we do
+        not track you across websites, the site works the same whether or not your browser sends a
+        &quot;Do Not Track&quot; signal.
+      </p>
+
+      <h2>Updating your information</h2>
+      <p>
+        You can update your account details from Profile in your settings, and edit your listings at
+        any time. To correct anything else, <Link href="/contact">contact us</Link>.
+      </p>
 
       <h2>Deleting your account</h2>
       <p>

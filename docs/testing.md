@@ -1,13 +1,25 @@
 # Testing
 
-## Service tests (Vitest)
+## Vitest
+
+Vitest runs every `tests/**/*.test.ts` (20 s timeout): `services/` (business rules), `lib/` (pure
+helpers), `app/` (proxy matcher, canonical URLs, robots/sitemap, action results, the `LocalTime`
+placeholder and the Privacy Policy's analytics disclosure via `renderToString`), `api/` (Clerk
+webhook, cleanup cron), `db/` (schema, geography, RLS harness, migrations), `storage/`, and
+`realtime/`. `tests/app/proxy-matcher.test.ts` uses `unstable_doesMiddlewareMatch`
+(`next/experimental/testing/server`) to check that missing file paths run the proxy and real static
+assets do not.
+
+## Service tests
 
 - Need local Supabase: `pnpm db:start`. Vitest global setup applies migrations first.
 - Wrap each test in `withRollback(async () => { ... })` (`tests/helpers/db.ts`): everything the
   test and the services it calls write is rolled back. Seeded schools are always present.
 - Expecting a constraint violation? Use `catchDbError(fn)`; it runs `fn` in a savepoint so the
   test transaction stays usable, and returns the error message chain.
-- Fixtures: `createUser`, `createSchool`, `listingValues` in `tests/helpers/fixtures.ts`.
+- Fixtures: `createUser`, `createSchool`, `listingValues`, `actorFor`, `insertListing`,
+  `insertPhoto` in `tests/helpers/fixtures.ts`; `listingInput`, `uploadedPhoto`, `fakeUpload` in
+  `tests/helpers/listings.ts`; `expectRateLimited` in `tests/helpers/rate-limit.ts`.
 - Webhooks: `signedClerkWebhook(payload)` signs a request with the test secret configured in
   `vitest.config.ts`; call the route's `POST` directly.
 
@@ -25,7 +37,7 @@
   }));
   ```
 
-- `account.test.ts` also mocks `deleteProcessedPhotos` so deleting a user never touches Storage.
+- `account.test.ts` and `admin-listings.test.ts` also mock `deleteProcessedPhotos` so deleting a user never touches Storage.
 - Fixtures: `insertReport`, `insertAudit` in `tests/helpers/moderation.ts`.
 
 ## Messaging and Realtime tests
@@ -157,4 +169,11 @@
     If Clerk refuses the delete (an API error, or the user is not a throwaway), it logs the failure
     and keeps the rows, so nothing local is removed for a user that still exists; the next sweep
     retries it.
-- Default project is desktop Chrome (the site is desktop-first).
+- **School switcher:** "students stay on their school while the admin switches schools" checks a
+  student opening `/umich` is redirected to their home school with no "Viewing school" switcher,
+  while the admin can switch.
+- **Rate limits:** `e2e/global-setup.ts` truncates `rate_limit_counters` (`resetRateLimits`);
+  `fillRateLimit` (`e2e/helpers/rate-limits.ts`) fills the current and next windows for rate-limit
+  specs.
+- One project, desktop Chrome (`desktop-chromium`; the site is desktop-first); tests run serially
+  (`workers: 1`).
