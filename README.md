@@ -5,7 +5,7 @@ Students only (no landlords), free, and web only. Desktop-first and responsive d
 width; the admin area is desktop-only. Live at [studentsubleases.com](https://studentsubleases.com).
 
 It launches with UW–Madison, University of Michigan, and UCLA, and now also serves San Diego State
-University. New schools are data, not code.
+University and the University of Illinois Urbana-Champaign. New schools are data, not code.
 
 ## Features
 

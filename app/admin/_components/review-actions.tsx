@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ReviewStatus } from '@/lib/listing-options';
-import { CONFIRM_WORD } from '@/lib/moderation-options';
+import { CONFIRM_WORD, REJECTABLE_STATUSES } from '@/lib/moderation-options';
 import {
   approveAction,
   deleteListingAction,
@@ -48,42 +48,14 @@ export function ReviewActions({
   return (
     <div className="space-y-5">
       {reviewStatus === 'pending' && (
-        <div className="space-y-5">
-          <Button
-            size="lg"
-            disabled={pending}
-            className="w-full bg-ok text-white hover:bg-ok/90"
-            onClick={() => run(() => approveAction(listingId, version))}
-          >
-            Approve
-          </Button>
-          <div className="space-y-2">
-            <Label htmlFor="reject-note">Reason shown to the owner</Label>
-            <textarea
-              id="reject-note"
-              rows={3}
-              value={note}
-              disabled={pending}
-              onChange={(event) => setNote(event.target.value)}
-              aria-invalid={fieldError('note') ? true : undefined}
-              aria-describedby={fieldError('note') ? 'reject-note-error' : undefined}
-              className="w-full rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 py-2.5 text-sm text-ink hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20 focus-visible:outline-none"
-            />
-            {fieldError('note') && (
-              <p id="reject-note-error" className="text-sm text-bad">
-                {fieldError('note')}
-              </p>
-            )}
-            <Button
-              variant="outline"
-              disabled={pending}
-              className="w-full"
-              onClick={() => run(() => rejectAction(listingId, version, note))}
-            >
-              Reject
-            </Button>
-          </div>
-        </div>
+        <Button
+          size="lg"
+          disabled={pending}
+          className="w-full bg-ok text-white hover:bg-ok/90"
+          onClick={() => run(() => approveAction(listingId, version))}
+        >
+          Approve
+        </Button>
       )}
       {(reviewStatus === 'approved' || (reviewStatus === 'hidden' && autoHidden)) && (
         <Button
@@ -104,6 +76,33 @@ export function ReviewActions({
         >
           Unhide
         </Button>
+      )}
+      {REJECTABLE_STATUSES.includes(reviewStatus) && (
+        <div className="space-y-2">
+          <Label htmlFor="reject-note">Reason shown to the owner</Label>
+          <textarea
+            id="reject-note"
+            rows={3}
+            value={note}
+            disabled={pending}
+            onChange={(event) => setNote(event.target.value)}
+            aria-invalid={fieldError('note') ? true : undefined}
+            aria-describedby={fieldError('note') ? 'reject-note-error' : undefined}
+            className="w-full rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 py-2.5 text-sm text-ink hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20 focus-visible:outline-none"
+          />
+          {fieldError('note') && (
+            <p id="reject-note-error" className="text-sm text-bad">
+              {fieldError('note')}
+            </p>
+          )}
+          <Button
+            disabled={pending}
+            className="w-full bg-bad text-white hover:bg-bad/90"
+            onClick={() => run(() => rejectAction(listingId, version, note))}
+          >
+            Reject
+          </Button>
+        </div>
       )}
       <div className="space-y-2 border-t border-line pt-5">
         <Label htmlFor="delete-confirm">Type {CONFIRM_WORD} to confirm</Label>

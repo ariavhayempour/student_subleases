@@ -11,12 +11,18 @@ export type DbExecutor = Database | Transaction;
 type DbGlobals = { sql?: postgres.Sql; database?: Database };
 const globals = globalThis as typeof globalThis & { __wiscLeaseDb?: DbGlobals };
 const scope = new AsyncLocalStorage<DbExecutor>();
+// One page render runs up to about four queries at once; see docs/database.md.
+const DB_POOL_MAX = 5;
 
 export function rootDb(): Database {
   const state = (globals.__wiscLeaseDb ??= {});
   if (!state.database) {
-    // prepare: false is required by Supabase's transaction pooler.
-    state.sql = postgres(serverEnv().DATABASE_URL, { prepare: false, onnotice: () => {} });
+    // prepare: false is required by Supabase's transaction pooler; max caps pooler slots per instance.
+    state.sql = postgres(serverEnv().DATABASE_URL, {
+      prepare: false,
+      max: DB_POOL_MAX,
+      onnotice: () => {},
+    });
     state.database = drizzle(state.sql, { schema });
   }
   return state.database;

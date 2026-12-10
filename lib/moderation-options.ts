@@ -1,3 +1,4 @@
+import type { ReviewStatus } from '@/lib/listing-options';
 import type { AuditEntry } from '@/server/services/audit';
 
 export const REPORT_TARGET_TYPES = ['user', 'listing', 'message'] as const;
@@ -24,6 +25,8 @@ export const REVIEW_STATUS_LABELS = {
   rejected: 'Rejected',
   hidden: 'Hidden',
 } as const;
+// Review states an admin may reject from; the panel and rejectListing share it.
+export const REJECTABLE_STATUSES: readonly ReviewStatus[] = ['pending', 'approved', 'hidden'];
 export const REPORT_DETAILS_MAX = 1000;
 export const MAX_REPORTS_PER_DAY = 20;
 export const AUTO_HIDE_REPORTERS = 3;

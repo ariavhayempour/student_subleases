@@ -154,9 +154,13 @@ Live delivery is a convenience on top of the database, which is the source of tr
   message (deduplicated by id) and, if the viewport was at the bottom, follows it; the inbox calls
   `router.refresh()`.
 - **Recovery (resync):** on every `SUBSCRIBED` (the first join included, so events committed
-  before the join are caught) and on window `focus` or `visibilitychange` to visible (only these
-  two are coalesced to one per second), the provider refetches the unread count and emits a
-  resync. `ResyncRefresher` then calls `router.refresh()` once, which re-renders the inbox and the
+  before the join are caught) and on window `focus` or `visibilitychange` to visible, the provider
+  refetches the unread count and emits a resync. A tab return resyncs only if an event arrived
+  while the tab was hidden or the last resync was at least 60 seconds ago
+  (`FOCUS_RESYNC_INTERVAL_MS`); focus and `visibilitychange` fire together, so returns within a
+  second of a resync are always skipped. Quick tab switches therefore cost no server action or
+  `router.refresh()`: live events already updated the tab, and a dropped socket resyncs on its
+  rejoin. `ResyncRefresher` then calls `router.refresh()` once, which re-renders the inbox and the
   open thread together; the thread merges the new server window on render (seen messages are
   never dropped) and, if the tab is visible, marks the conversation read. A message missed while
   offline therefore appears on return.
@@ -167,7 +171,8 @@ Live delivery is a convenience on top of the database, which is the source of tr
 - **Refresh after a block action:** the thread menu and the composer-area Unblock run their
   action through `useRefreshAfter`, which calls `router.refresh()` once when the result is `ok`.
 - **Without the publishable key** (or the Supabase URL), `subscribeToUserChannel` returns null:
-  no socket, no live updates. The app still works through refetch on focus and navigation.
+  no socket, no live updates. The app still works through refetch on focus (at most once a
+  minute) and navigation.
 - **Auth:** Realtime accepts the Clerk token through Supabase's Clerk third-party auth (see
   `auth.md`).
 

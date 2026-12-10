@@ -13,9 +13,9 @@ export default clerkMiddleware(
 
 export const config = {
   matcher: [
-    // Skip only real static assets: a missing /x.png still renders the 404 inside the layout, which needs Clerk.
-    '/((?!_next/|_vercel/|landing/|favicon\\.ico|icon\\.svg|opengraph-image\\.jpg|apple-icon).*)',
-    '/(api|trpc)(.*)',
+    // Skip static assets and routes that never read auth; a missing /x.png still needs Clerk for the 404.
+    '/((?!_next/|_vercel/|landing/|favicon\\.ico|icon\\.svg|opengraph-image\\.jpg|apple-icon|robots\\.txt$|sitemap\\.xml$|api/cron/|api/webhooks/).*)',
+    '/(api(?!/cron/|/webhooks/)|trpc)(.*)',
     '/__clerk/:path*',
   ],
 };

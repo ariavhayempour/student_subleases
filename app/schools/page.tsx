@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
+import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { APP_NAME } from '@/lib/app-config';
 import { schoolThemeStyle } from '@/lib/school-theme';
-import { listActiveSchools } from '@/server/services/schools';
 
 export const metadata: Metadata = {
   title: 'Schools',
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SchoolsPage() {
-  const schools = await listActiveSchools();
+  const schools = await cachedActiveSchools();
   return (
     <main className="flex flex-1 flex-col">
       <BoardBand

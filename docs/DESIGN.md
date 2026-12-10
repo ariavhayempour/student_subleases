@@ -30,6 +30,7 @@ colors:
   alu-edge: "#9aa0a7"
   wall: "#2f4858"
   sticky: "#ffe36e"
+  term-chart: "#1f7a45"
   masking-tape: "rgb(238 228 200 / 0.82)"
   pin-red: "#d23a2e"
   pin-blue: "#2a5bd7"
@@ -228,12 +229,12 @@ The world was chosen against the dark hero with glows, the split hero with a bad
 A warm, physical palette of cork, aluminum, and paper, with one per-school color system layered on top for tape and interaction.
 
 ### Primary
-- **School Primary** (`school`, neutral fallback Warm Ink): the school's main color, set per page from the `schools.theme` data (UW–Madison #C5050C, Michigan #00274C, UCLA #2774AE, SDSU #A6192E). Fills the packing tape, primary buttons, active nav bars, filter chip hover, the unread count, the account avatar, sent messages, term bars, focus rings, and text selection. `school-deep` is its hover.
-- **School Secondary** (`school-secondary`): the color printed on the tape (the school name) and the focus ring color inside school-colored regions (Michigan maize, UCLA gold, white for Wisconsin and SDSU).
+- **School Primary** (`school`, neutral fallback Warm Ink): the school's main color, set per page from the `schools.theme` data (UW–Madison #C5050C, Michigan #00274C, UCLA #2774AE, SDSU #A6192E, UIUC #13294B). Fills the packing tape, primary buttons, active nav bars, filter chip hover, the unread count, the account avatar, sent messages, term bars, focus rings, and text selection. `school-deep` is its hover.
+- **School Secondary** (`school-secondary`): the color printed on the tape (the school name) and the focus ring color inside school-colored regions (Michigan maize, UCLA gold, Illini Orange for UIUC, white for Wisconsin and SDSU).
 
 ### Secondary
-- **School Highlight** (`school-highlight`): the "Same months" match mark and NEW tags on listing photos (maize for Michigan, gold for UCLA; charcoal for Wisconsin, black for SDSU; ink when neutral).
-- **School Tint** (`school-tint`): selected rows, active filter chips, checked option chips, and the term chart sheet.
+- **School Highlight** (`school-highlight`): NEW tags on listing photos (maize for Michigan, gold for UCLA, Illini Orange for UIUC; charcoal for Wisconsin, black for SDSU; ink when neutral).
+- **School Tint** (`school-tint`): selected rows, active filter chips, and checked option chips.
 - **School Link** (`school-link`): inline links and the link button on white.
 
 ### Tertiary (board materials)
@@ -241,6 +242,7 @@ A warm, physical palette of cork, aluminum, and paper, with one per-school color
 - **Brushed Aluminum** (`alu-1` to `alu-2`, edged by `alu-edge`): the frame: header, footer, and the strip above the wall.
 - **Painted Cinderblock** (`wall`): one wall, behind the landing's posting policy only.
 - **Sticky Yellow** (`sticky`): the one sticky note.
+- **Term Green** (`term-chart`, #1F7A45): the landing's term chart only (bars and the "Same months" mark), so the chart belongs to no school; white on it is 5.35:1.
 - **Masking Tape** (`masking-tape`): translucent cream strips at the corners of a taped sheet.
 - **Pin Red, Blue, Yellow, Green** (`pin-*`): push-pin heads. Red is the default and the brand mark's pin.
 
@@ -359,7 +361,7 @@ The top of every working page: a cork strip holding the page title on a pinned p
 On the landing, full-bleed packing tape made of one segment per school (school primary fill, secondary name, on-primary city), angled about -1.4deg. It unrolls on load, then drifts at 100px per second, holding still under hover, focus, or touch; under reduced motion it is a static, wrapping row.
 
 ### Term Timeline and Term Chart
-A twelve-month axis of three four-month blocks. Tiles show a 6px compact bar; the detail page shows a 32px bar with month labels. On the landing's term chart, the host's months are a solid school bar and the guest's are hatched school stripes; the bars grow in and a highlight "Same months" mark stamps on after them.
+A twelve-month axis of three four-month blocks. Tiles show a 6px compact bar; the detail page shows a 32px bar with month labels. On the landing's term chart, the host's months are a solid Term Green bar and the guest's are hatched Term Green stripes; the bars grow in and a Term Green "Same months" mark stamps on after them.
 
 ### Messages
 Sent bubbles are school color with on-school text; received bubbles are Oat with a Rule border. The messages page uses a slim cork band with a small pinned title.

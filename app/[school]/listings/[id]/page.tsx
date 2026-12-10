@@ -22,6 +22,7 @@ import { ListingBadge } from '@/app/_components/listing-badge';
 import { MessageHostButton } from '@/app/_components/message-host-button';
 import { ReportButton } from '@/app/_components/report-button';
 import { TermTimelineBar } from '@/app/_components/term-timeline';
+import { cachedActiveSchoolBySlug } from '@/app/_lib/cached-schools';
 import { orNotFound } from '@/app/_lib/guards';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -45,7 +46,7 @@ import { SAFETY_NOTICE } from '@/lib/messaging-options';
 import { BASE_OPEN_GRAPH } from '@/lib/seo';
 import { getActor } from '@/server/auth/get-actor';
 import { getListingDetail } from '@/server/services/listing-reads';
-import { getActiveSchoolBySlug, schoolBrand } from '@/server/services/schools';
+import { schoolBrand } from '@/server/services/schools';
 import { ListingMap } from './listing-map';
 import { PhotoGallery } from './photo-gallery';
 
@@ -104,7 +105,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
   const actor = await getActor();
   if (listing.school.slug !== school) redirect(`/${listing.school.slug}/listings/${listing.id}`);
   // An inactive school still shows its own non-public listings to owners and admins.
-  const brandRow = await getActiveSchoolBySlug(listing.school.slug).catch(() => null);
+  const brandRow = await cachedActiveSchoolBySlug(listing.school.slug).catch(() => null);
   const brand = brandRow ? schoolBrand(brandRow) : null;
   const campusName = brand?.campusName ?? listing.school.name;
   const visitor = listing.viewer === 'visitor';

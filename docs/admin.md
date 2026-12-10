@@ -62,19 +62,24 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
 
 Any other starting state gives `Conflict`, "This listing's review status changed — reload".
 
-| Action  | From                 | To         | Note                         | Audit action       |
-| ------- | -------------------- | ---------- | ---------------------------- | ------------------ |
-| Approve | `pending`            | `approved` | clears `review_note`         | `approved_listing` |
-| Reject  | `pending`            | `rejected` | required note, 1–1,000 chars | `rejected_listing` |
-| Hide    | `approved`, `hidden` | `hidden`   | keeps `review_note`          | `hid_listing`      |
-| Unhide  | `hidden`             | `approved` | clears `review_note`         | `unhid_listing`    |
-| Delete  | any state            | row gone   | needs `DELETE` typed         | `deleted_listing`  |
+| Action  | From                            | To         | Note                         | Audit action       |
+| ------- | ------------------------------- | ---------- | ---------------------------- | ------------------ |
+| Approve | `pending`                       | `approved` | clears `review_note`         | `approved_listing` |
+| Reject  | `pending`, `approved`, `hidden` | `rejected` | required note, 1–1,000 chars | `rejected_listing` |
+| Hide    | `approved`, `hidden`            | `hidden`   | keeps `review_note`          | `hid_listing`      |
+| Unhide  | `hidden`                        | `approved` | clears `review_note`         | `unhid_listing`    |
+| Delete  | any state                       | row gone   | needs `DELETE` typed         | `deleted_listing`  |
 
 - Approve, Reject, Hide, and Unhide set `reviewed_by` and `reviewed_at` (the database `now()`),
   which resets the auto-hide count (see `moderation.md`). Each runs in one transaction under
   `FOR UPDATE` on the listing and writes its audit row in the same transaction.
 - Reject's note is shown to the owner; a blank one gives "Give the owner a reason", over 1,000
   characters "Keep the reason under 1,000 characters".
+- **Reject from `approved` or `hidden`** (auto-hidden included) takes the listing out of public view
+  at once and sends it back to the owner, who resubmits by editing (see `listings.md`, Re-review).
+  The panel shows the note field and Reject for `pending`, `approved`, and `hidden`. Like Hide, it
+  leaves open reports on the listing open; resolve them from `/admin/reports`. Unlike Hide, it frees
+  the owner's listing slot (see `listings.md`, Cap).
 - **Hide on an already-hidden listing** is how an admin _confirms_ an auto-hide (button label "Keep
   hidden"). The Hide button appears for `approved` listings and for auto-hidden ones.
 - **Delete** shares `deleteListingRow` (`listings.ts`) with the owner's delete: it removes the row
@@ -91,11 +96,14 @@ Any other starting state gives `Conflict`, "This listing's review status changed
 
 - Approve and Reject carry a `version` token: `listingVersion`, `updated_at` rendered as text at
   microsecond precision (`listing-sql.ts`). A JS `Date` would round to milliseconds and cause false
-  conflicts. Any owner write, status changes included, bumps `updated_at`, so it counts as an edit.
+  conflicts. Any write to the listing bumps `updated_at` (Drizzle `$onUpdate`): owner edits and
+  status changes, but also another admin's Hide or Unhide and an auto-hide.
 - If the token no longer matches: `Conflict`, "This listing was edited — reload to review the new
   version". The state check runs first, so a second admin racing the first sees "review status
-  changed" rather than "edited". The error shows a **Reload** link (a plain anchor, to force a fresh
-  token).
+  changed" rather than "edited" when the listing left the action's starting states. A Hide or
+  auto-hide on an approved listing keeps it in Reject's starting states, so a Reject from a page
+  loaded before it gets "edited" instead. The error shows a **Reload** link (a plain anchor, to
+  force a fresh token).
 - `getAdminListing` reads the version before the content, so an edit in between yields a token
   older than what is shown and the approve conflicts instead of approving unseen changes.
 - Hide, Unhide, and Delete take no version: they do not approve content.
@@ -185,11 +193,12 @@ as approved.
 
 ## Decisions that can look like bugs
 
-- **Review transitions are fixed:** Approve and Reject only from `pending`; Hide from `approved` or
-  `hidden`; Unhide from `hidden`; Delete from any state. Approve and Unhide clear the review note.
+- **Review transitions are fixed:** Approve only from `pending`; Reject from `pending`, `approved`,
+  or `hidden` (`REJECTABLE_STATUSES`); Hide from `approved` or `hidden`; Unhide from `hidden`;
+  Delete from any state. Approve and Unhide clear the review note.
   Hiding an already-hidden listing is how an admin confirms an auto-hide (see Review transitions).
-- **Stale checks use text, and any owner write counts.** A status change by the owner bumps
-  `updated_at`, so it also makes an open review stale (see Stale checks).
+- **Stale checks use text, and any write counts.** A status change by the owner, or another admin's
+  Hide, bumps `updated_at`, so it also makes an open review stale (see Stale checks).
 - **The "Auto-hidden" flag** shows while an `auto_hid_listing` audit row is newer than `reviewed_at`
   (see `moderation.md`).
 - **What a reporter may report:** a user other than themselves; a public listing, or one they have a

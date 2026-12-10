@@ -17,6 +17,7 @@ describe('schools service', () => {
       umich: 'America/Detroit',
       ucla: 'America/Los_Angeles',
       sdsu: 'America/Los_Angeles',
+      uiuc: 'America/Chicago',
     });
   });
 
@@ -30,7 +31,7 @@ describe('schools service', () => {
       await createSchool({ name: 'AAA Closed University', isActive: false });
       const list = await listActiveSchools();
       expect(list.map((school) => school.slug)).toEqual(
-        expect.arrayContaining(['uw-madison', 'umich', 'ucla', 'sdsu']),
+        expect.arrayContaining(['uw-madison', 'umich', 'ucla', 'sdsu', 'uiuc']),
       );
       expect(list.some((school) => school.name === 'AAA Closed University')).toBe(false);
       expect(list[0]?.slug).toBe('uw-madison');
@@ -38,10 +39,22 @@ describe('schools service', () => {
       expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
     }));
 
+  it('sorts UIUC between UCLA and Michigan', async () => {
+    const slugs = (await listActiveSchools()).map((school) => school.slug);
+    expect(slugs.indexOf('uiuc')).toBeGreaterThan(slugs.indexOf('ucla'));
+    expect(slugs.indexOf('uiuc')).toBeLessThan(slugs.indexOf('umich'));
+  });
+
   it('finds an active school by slug', async () => {
     const school = await getActiveSchoolBySlug('uw-madison');
     expect(school.name).toBe('University of Wisconsin–Madison');
     expect(school.campusLocation.lat).toBeCloseTo(43.0753, 4);
+  });
+
+  it('places UIUC on the Quad', async () => {
+    const school = await getActiveSchoolBySlug('uiuc');
+    expect(school.campusLocation.lat).toBeCloseTo(40.1075, 4);
+    expect(school.campusLocation.lng).toBeCloseTo(-88.2272, 4);
   });
 
   it('throws NotFound for unknown or inactive slugs', () =>
@@ -64,6 +77,18 @@ describe('schools service', () => {
       shortName: 'SDSU',
       campusName: 'Hepner Hall',
       theme: { primary: '#A6192E', highlight: '#000000' },
+    });
+    expect(bySlug.uiuc).toMatchObject({ shortName: 'UIUC', campusName: 'the Quad' });
+    expect(bySlug.uiuc.theme).toEqual({
+      primary: '#13294B',
+      primaryDeep: '#0B1A33',
+      onPrimary: '#FFFFFF',
+      secondary: '#FF5F05',
+      onSecondary: '#13294B',
+      highlight: '#FF5F05',
+      onHighlight: '#13294B',
+      tint: '#EEF1F6',
+      link: '#1D58A7',
     });
   });
 

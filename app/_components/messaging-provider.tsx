@@ -25,6 +25,8 @@ type Messaging = {
 
 const MessagingContext = createContext<Messaging | null>(null);
 
+const FOCUS_RESYNC_INTERVAL_MS = 60_000;
+
 export function useMessaging(): Messaging {
   const value = useContext(MessagingContext);
   if (!value) throw new Error('useMessaging must be used inside MessagingProvider');
@@ -69,15 +71,20 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     void Promise.resolve().then(refreshUnread);
+    let lastResync = 0;
+    let missedWhileHidden = false;
     const resync = () => {
+      lastResync = Date.now();
+      missedWhileHidden = false;
       void refreshUnread();
       emitResync();
     };
-    let lastFocusResync = 0;
     const onFocus = () => {
+      const sinceLast = Date.now() - lastResync;
       // focus and visibilitychange fire together on tab return; run one resync.
-      if (Date.now() - lastFocusResync < 1000) return;
-      lastFocusResync = Date.now();
+      if (sinceLast < 1000) return;
+      // Live events and rejoins keep the tab current, so a quick return only resyncs if one was missed.
+      if (!missedWhileHidden && sinceLast < FOCUS_RESYNC_INTERVAL_MS) return;
       resync();
     };
     const onVisible = () => {
@@ -89,6 +96,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       userId,
       getToken: () => getTokenRef.current(),
       onEvent: (event) => {
+        if (document.visibilityState === 'hidden') missedWhileHidden = true;
         emitEvent(event);
         void refreshUnread();
       },

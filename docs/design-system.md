@@ -11,8 +11,8 @@ contract in `.impeccable/surfaces/app-page-tsx.md`.
 ## School colors are data
 
 `schools` carries the branding (migration `0009_school-branding.sql` adds the columns,
-`0010_school-branding-seed.sql` fills the launch schools, `0013_seed-sdsu.sql` adds SDSU with its
-branding in one `INSERT`):
+`0010_school-branding-seed.sql` fills the launch schools, `0013_seed-sdsu.sql` adds SDSU and
+`0018_seed-uiuc.sql` adds UIUC, each with its branding in one `INSERT`):
 
 | column        | use                                                                |
 | ------------- | ------------------------------------------------------------------ |
@@ -30,10 +30,9 @@ malformed `theme` also falls back to neutral (tested in `tests/services/schools.
 
 `SchoolTheme` fields: `primary` (the packing tape, primary buttons, active states, map pins, the
 avatar, sent messages), `primaryDeep` (hover), `secondary` (the school name printed on the tape,
-the active-chip mark), `highlight` (the "Same months" mark, NEW tags; Wisconsin uses charcoal),
-`tint` (selected rows, the term chart sheet), `link`, and an `on*` text color for each fill. Every `on*`
-pairing must pass WCAG AA; check new schools before adding them. No logos, seals, or mascots,
-only colors.
+focus rings inside school-colored regions), `highlight` (NEW tags; Wisconsin uses charcoal), `tint`
+(selected rows), `link`, and an `on*` text color for each fill. Every `on*` pairing must pass WCAG
+AA; check new schools before adding them. No logos, seals, or mascots, only colors.
 
 Adding a school = one custom migration with the `INSERT` plus its branding values.
 
@@ -43,7 +42,8 @@ Adding a school = one custom migration with the `INSERT` plus its branding value
 
 1. A route whose first segment is a school slug (`/umich`, `/umich/listings/…`) wears that school.
 2. `/admin/**` and the landing page `/` stay neutral (ink); the landing page dresses each segment of
-   its school tape, its term chart, and its preview in a school's colors with `schoolThemeStyle`.
+   its school tape and its preview in a school's colors with `schoolThemeStyle`. The landing term
+   chart wears no school: it draws in the fixed `--term-chart` green.
 3. Anything else wears the signed-in viewer's home school; visitors without one get neutral.
 
 The colors reach CSS as custom properties (`--school`, `--on-school`, `--school-secondary`,
@@ -58,7 +58,7 @@ The colors reach CSS as custom properties (`--school`, `--on-school`, `--school-
   and rewrites the properties. `useThemeSchool()` gives components the current school.
 
 To make one element wear a specific school (onboarding and `/schools` cards, the school-page tape
-band, the landing term chart and preview), spread `schoolThemeStyle(theme)` into its `style`. Admin
+band, the landing preview), spread `schoolThemeStyle(theme)` into its `style`. Admin
 swatches just set `theme.primary` inline.
 
 ## Tokens (`app/globals.css`)
@@ -66,7 +66,7 @@ swatches just set `theme.primary` inline.
 Tailwind colors: `school`, `school-deep`, `on-school`, `school-secondary`, `on-school-secondary`,
 `highlight`, `on-highlight`, `school-tint`, `school-link`, `ink`, `ink-2`, `ink-3`, `line`,
 `line-2`, `surface-2`, `ok`/`warn`/`bad` (+ `-bg`), and the board materials `cork`, `sticky`,
-`alu-edge`. Inks and rules are warm (`ink` #1a1410) so they sit with cork and paper. The shadcn
+`alu-edge`, plus `term-chart` (the landing term chart's fixed green). Inks and rules are warm (`ink` #1a1410) so they sit with cork and paper. The shadcn
 variables (`--primary`, `--ring`, `--border`, …) point at these, so stock components follow the
 school.
 

@@ -1,9 +1,10 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
+import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { PATHNAME_HEADER } from '@/lib/request-headers';
 import { resolveThemeSchool } from '@/lib/theme-school';
 import { getActor } from '@/server/auth/get-actor';
-import { listActiveSchools, type SchoolSummary } from '@/server/services/schools';
+import type { SchoolSummary } from '@/server/services/schools';
 import { getOnboardingState } from '@/server/services/users';
 
 export type ThemeContext = {
@@ -16,7 +17,7 @@ export type ThemeContext = {
 export const getThemeContext = cache(async (): Promise<ThemeContext> => {
   const [pathname, schools, actor] = await Promise.all([
     headers().then((h) => h.get(PATHNAME_HEADER) ?? '/'),
-    listActiveSchools(),
+    cachedActiveSchools(),
     getActor(),
   ]);
   const homeSchoolSlug =

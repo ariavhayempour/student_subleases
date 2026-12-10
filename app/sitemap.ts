@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { siteUrl } from '@/lib/site-url';
-import { listActiveSchools } from '@/server/services/schools';
 
 // Rendered per request so the build never needs the database.
 export const dynamic = 'force-dynamic';
@@ -9,7 +9,7 @@ const STATIC_PATHS = ['/schools', '/about', '/terms', '/privacy', '/contact'] as
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteUrl();
-  const schools = await listActiveSchools();
+  const schools = await cachedActiveSchools();
   return [
     { url: `${origin}/`, changeFrequency: 'weekly', priority: 1 },
     ...schools.map((school) => ({
