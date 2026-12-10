@@ -29,10 +29,8 @@ test('the listing form reveals each group in order and swaps amenities by proper
     await page.getByLabel('Bathrooms').fill('2');
     await page.getByLabel('Roommates').selectOption('0');
     await expect(page.getByLabel('Roommates').locator('option:checked')).toHaveText('No roommates');
-    await expect(gender).toBeVisible();
-    await expect(roomType).toHaveCount(0);
-
-    await gender.selectOption('any');
+    // A whole unit never asks about gender, so the room group follows straight away.
+    await expect(gender).toHaveCount(0);
     await expect(roomType).toBeVisible();
     await expect(page.getByLabel('Private bathroom?')).toHaveCount(0);
     await expect(page.getByLabel('Garage')).toHaveCount(0);
@@ -49,6 +47,7 @@ test('the listing form reveals each group in order and swaps amenities by proper
 
     await page.getByLabel('Roommates').selectOption('2');
     await expect(page.getByLabel('Private bathroom?')).toBeVisible();
+    await expect(gender).toBeVisible();
   } finally {
     await removeListings(userId);
   }
