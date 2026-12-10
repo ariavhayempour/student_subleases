@@ -59,7 +59,12 @@
     add Clerk with the dev instance domain.
   - **Production:** the same, with the production Clerk instance's domain.
 - `proxy.ts` runs `clerkMiddleware` on every path except real static assets (`/_next/`,
-  `/_vercel/`, `/landing/`, `/favicon.ico`, `/icon.svg`, `/opengraph-image.jpg`, `/apple-icon*`). Missing file-like paths still run it,
+  `/_vercel/`, `/landing/`, `/favicon.ico`, `/icon.svg`, `/opengraph-image.jpg`, `/apple-icon*`)
+  and the routes that never read auth: `/robots.txt`, `/sitemap.xml`, `/api/cron/*`, and
+  `/api/webhooks/*` (the cron checks `CRON_SECRET`, the webhook its signature). Skipping them
+  saves a middleware run per crawler or job request. `/{school}/opengraph-image` still runs it:
+  `/messages/opengraph-image` and `/sign-in/opengraph-image` resolve to pages that need Clerk, so a
+  blanket `*/opengraph-image` exclusion would turn those into 500s. Missing file-like paths still run it,
   so the 404 page (which needs Clerk) returns 404, not 500 (`tests/app/proxy-matcher.test.ts`). It
   also sets `x-pathname` for school theming. It protects nothing by itself — pages and services
   enforce access.

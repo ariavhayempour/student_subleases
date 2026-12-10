@@ -18,14 +18,16 @@ describe('proxy matcher', () => {
       '/iconic-u',
       '/foo.css',
       '/x.png/listings/abc',
-      '/api/webhooks/clerk',
+      '/robots.txt/x',
+      '/sitemap.xml.gz',
+      '/api/other',
       '/__clerk/v1/client',
     ]) {
       expect(runsProxy(url), url).toBe(true);
     }
   });
 
-  it('skips real static assets', () => {
+  it('skips real static assets and routes that never read auth', () => {
     for (const url of [
       '/_next/static/chunks/main.js',
       '/_next/image?url=%2Flanding%2Ftile-studio.webp&w=640&q=75',
@@ -35,6 +37,10 @@ describe('proxy matcher', () => {
       '/apple-icon.png',
       '/icon.svg',
       '/opengraph-image.jpg',
+      '/robots.txt',
+      '/sitemap.xml',
+      '/api/cron/cleanup',
+      '/api/webhooks/clerk',
     ]) {
       expect(runsProxy(url), url).toBe(false);
     }
