@@ -1,13 +1,16 @@
 import Link from 'next/link';
-import type { ReviewStatus } from '@/lib/listing-options';
 import { cn } from '@/lib/utils';
 import type { SchoolSummary } from '@/server/services/schools';
 
-type SchoolFilterProps = { tab: ReviewStatus; school: string; schools: SchoolSummary[] };
+type SchoolFilterProps = {
+  school: string;
+  schools: SchoolSummary[];
+  hrefFor: (slug: string) => string; // '' is All schools
+};
 type Option = { slug: string; label: string; theme: SchoolSummary['theme'] | null };
 
 // Admins switch schools freely; each option wears its school's color when selected.
-export function SchoolFilter({ tab, school, schools }: SchoolFilterProps) {
+export function SchoolFilter({ school, schools, hrefFor }: SchoolFilterProps) {
   const options: Option[] = [
     { slug: '', label: 'All schools', theme: null },
     ...schools.map((s) => ({ slug: s.slug, label: s.shortName, theme: s.theme })),
@@ -18,13 +21,11 @@ export function SchoolFilter({ tab, school, schools }: SchoolFilterProps) {
       className="inline-flex overflow-hidden rounded-md border border-line-2"
     >
       {options.map((option) => {
-        const query = new URLSearchParams({ tab });
-        if (option.slug) query.set('school', option.slug);
         const active = option.slug === school;
         return (
           <Link
             key={option.slug || 'all'}
-            href={`/admin/listings?${query.toString()}`}
+            href={hrefFor(option.slug)}
             prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(

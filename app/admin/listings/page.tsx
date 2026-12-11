@@ -29,7 +29,17 @@ export default async function AdminListingsPage({ searchParams }: PageProps<'/ad
     <div className="space-y-6">
       <AdminPageHeader
         title="Listings"
-        actions={<SchoolFilter tab={tab} school={school} schools={schools} />}
+        actions={
+          <SchoolFilter
+            school={school}
+            schools={schools}
+            hrefFor={(slug) => {
+              const query = new URLSearchParams({ tab });
+              if (slug) query.set('school', slug);
+              return `/admin/listings?${query.toString()}`;
+            }}
+          />
+        }
       />
       <div className="-mt-2 border-b border-line">
         <ListingTabs tab={tab} school={school} />

@@ -36,4 +36,5 @@ export const adminAction = pgEnum('admin_action', [
   'viewed_conversation',
   'auto_restricted_user',
   'lifted_restriction',
+  'viewed_messages',
 ]);

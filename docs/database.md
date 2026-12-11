@@ -70,6 +70,9 @@ with a null `reporter_id`), two new `admin_action` values (`auto_restricted_user
 `lifted_restriction`), and nullable `users.messaging_restricted_at` and `users.messaging_reviewed_at`
 (the restriction time and the auto-restrict count start). See `moderation.md`.
 
+Migration `0020` adds the `viewed_messages` audit action and `messages_created` (`created_at`, `id`)
+on `messages`, for the admin messages feed's site-wide newest-first scan (see `admin.md`).
+
 ## Listing photo positions
 
 `listing_photos` has a unique index `listing_photos_listing_position` (`listing_id`, `position`),

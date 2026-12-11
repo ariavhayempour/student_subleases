@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FEED_WINDOWS } from '@/lib/admin-feed';
 import {
   ADMIN_NOTE_MAX,
   CONFIRM_WORD,
@@ -59,10 +60,12 @@ const clerkUserId = z
 
 export const banSchema = z.object({ userId: clerkUserId });
 
-export type ConversationFrom = { kind: 'report'; id: string } | { kind: 'user'; id: string };
+export type ConversationFrom =
+  { kind: 'report'; id: string } | { kind: 'user'; id: string } | { kind: 'messages' };
 
-// The admin page that linked to a conversation, from `?from=report:{id}` or `?from=user:{id}`.
+// The admin page that linked to a conversation: `?from=report:{id}`, `user:{id}`, or `messages`.
 export const conversationFromSchema: z.ZodType<ConversationFrom, unknown> = z.union([
+  z.literal('messages').transform(() => ({ kind: 'messages' as const })),
   z
     .string()
     .startsWith('report:')
@@ -76,6 +79,20 @@ export const conversationFromSchema: z.ZodType<ConversationFrom, unknown> = z.un
     .pipe(clerkUserId)
     .transform((id) => ({ kind: 'user' as const, id })),
 ]);
+
+// Bad feed params fall back to the unfiltered default instead of failing the page.
+export const messageFeedSchema = z.object({
+  window: z.enum(FEED_WINDOWS).catch('24h'),
+  school: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .catch(undefined)
+    .transform((value) => value || undefined),
+  sender: clerkUserId.optional().catch(undefined),
+  before: z.uuid().optional().catch(undefined),
+});
 
 export const reportsQuerySchema = z.object({
   status: z.enum(['open', 'resolved', 'all']).default('open'),
@@ -102,6 +119,8 @@ export const resolveReportSchema = z.object({
 
 const DAY_MS = 86_400_000;
 const MAX_RANGE_DAYS = 366;
+
+export const statsAllTimeSchema = z.object({ allTime: z.literal(true) });
 
 export const statsRangeSchema = z
   .object({

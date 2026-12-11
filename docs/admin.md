@@ -1,9 +1,10 @@
 # Admin
 
 Code: `server/services/admin-listings.ts`, `admin-users.ts`, `admin-reports.ts`,
-`admin-conversations.ts`, `admin-stats.ts`, `audit.ts`; `app/admin/`;
+`admin-conversations.ts`, `admin-messages.ts`, `admin-stats.ts`, `audit.ts`; `app/admin/`;
 `app/_components/admin-nav-link.tsx`; `app/_lib/guards.ts`. Shared constants, schemas, and copy:
-`lib/moderation-options.ts`, `lib/validation/moderation.ts`, `lib/audit-labels.ts`. User-facing
+`lib/moderation-options.ts`, `lib/validation/moderation.ts`, `lib/audit-labels.ts`,
+`lib/admin-feed.ts`, `lib/stats-range.ts`. User-facing
 reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`min-w-[64rem]`).
 
 ## Access
@@ -24,7 +25,7 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
   viewer's id.
 - **Nav:** the site header shows **Admin** only to admins (`AdminNavLink`), with a badge of pending
   listings plus open reports; its `aria-label` reads "Admin, N to review" when N > 0. The admin sidebar links:
-  Overview, Listings, Reports, Stats, Audit log.
+  Overview, Listings, Reports, Messages, Stats, Audit log.
 - Admin links to listing queues, report pages, user pages, and conversation pages use
   `prefetch={false}` (see Audit log).
 
@@ -39,7 +40,8 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
 | `/admin/reports/[id]`       | Report, resolution, the reported target, Resolve form when open                |
 | `/admin/users/[id]`         | Status, Ban/Unban, Lift restriction, listings, conversations, reports, history |
 | `/admin/conversations/[id]` | Read-only thread, "Admin view: read-only. This view is logged."                |
-| `/admin/stats`              | Trial stats per active school (`?from=&to=`)                                   |
+| `/admin/messages`           | Every message, newest first; top senders (see Messages feed)                   |
+| `/admin/stats`              | Trial stats per active school (`?range=` or `?from=&to=`)                      |
 | `/admin/audit`              | The latest 200 audit rows                                                      |
 
 - Listing rows flag "Auto-hidden", "Far from campus: N.N km" (beyond the school's
@@ -50,10 +52,12 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
   a resolver) on report, user, and conversation pages.
 - **Conversation back link:** a link to `/admin/conversations/[id]` carries where it came from in
   `?from=`: `report:{reportId}` gives "Back to report" (`/admin/reports/{reportId}`), and
-  `user:{userId}` gives "Back to user" (`/admin/users/{userId}`). The page parses it with
+  `user:{userId}` gives "Back to user" (`/admin/users/{userId}`), and `messages` gives "Back to
+  messages" (`/admin/messages`). The page parses it with
   `conversationFromSchema` (`lib/validation/moderation.ts`: a report id must be a UUID, a user id a
   Clerk id). A missing or invalid value falls back to "Back to reports" (`/admin/reports`). The
-  user page's conversation links set `from=user:{id}`; audit-row links set nothing. Report pages
+  user page's conversation links set `from=user:{id}`, the messages feed's `from=messages`;
+  audit-row links set nothing. Report pages
   don't link out to the conversation today; message reports show the thread inline. The back link
   uses `prefetch={false}` like the other admin links.
 - Admin pages are `noindex`.
@@ -165,6 +169,31 @@ Any other starting state gives `Conflict`, "This listing's review status changed
   message with a link". Resolving it works like any report (a note, no action on the target).
 - Other open reports on the same target are noted ("N other open reports on this target").
 
+## Messages feed
+
+`/admin/messages` is for spotting spam: every message on the site, newest first, 100 per page.
+
+- **Filters** (query params, all links): school (`?school=`, the same color-swatch filter as
+  Listings), time (`?window=24h` default, `7d`, `all`), and one sender (`?sender=`, shown as a
+  "From: name" chip with a clear button). Bad values fall back to the default instead of failing.
+- **A message's school** is its listing's school, or the sender's home school once the listing is
+  deleted (as in the reports queue). Schools show their short name.
+- **Recipient** is the conversation's other participant; when the sender's account is deleted,
+  whoever remains.
+- **Most active senders** (top 10 in the window and school, hidden while filtering to one sender):
+  messages sent, distinct conversations, and conversations they started in the window (as the
+  renter). "Show only these" filters the feed to that sender.
+- **Tags** on people: "New" (account under 7 days old), "Restricted" (`messaging_restricted_at`
+  set), "Banned".
+- **Paging** uses `?before={messageId}`: "Older messages" continues after the last row shown,
+  ordered by `(created_at, id)`; "Newest messages" returns to the first page. If the cursor's
+  message is deleted the page is empty.
+- **Logging:** each load writes one `viewed_messages` audit row in the same transaction as the
+  reads. The target is `messages`/`all`, or `user`/{senderId} when filtered to one sender, so it
+  also appears in that user's history. The snapshot holds the window, school, and cursor. Thread
+  links open `/admin/conversations/[id]`, which logs its own `viewed_conversation` row.
+- Index `messages_created (created_at, id)` serves the site-wide newest-first scan.
+
 ## Audit log
 
 - Table `admin_audit_log`: `admin_id` (null for the system and for deleted admins), `action`,
@@ -175,7 +204,8 @@ Any other starting state gives `Conflict`, "This listing's review status changed
   listing, `deleted_listing` Deleted listing, `resolved_report` Resolved report (snapshot: note),
   `banned_user` Banned user, `unbanned_user` Unbanned user, `viewed_conversation` Viewed
   conversation, `auto_restricted_user` Auto-restricted messaging (no admin; written by
-  `createReport`), `lifted_restriction` Lifted messaging restriction.
+  `createReport`), `lifted_restriction` Lifted messaging restriction, `viewed_messages` Viewed
+  messages (snapshot: window, school, cursor).
 - **Actor labels** (`auditActorLabel` in `lib/moderation-options.ts`), used by the audit table and
   the listing and user history lists: the admin's name when the admin still exists; "System" for
   an `auto_hid_listing` or `auto_restricted_user` row, the only actions written without an admin;
@@ -193,9 +223,15 @@ Any other starting state gives `Conflict`, "This listing's review status changed
 
 ## Stats
 
-`/admin/stats`, per active school, with dates compared in the school's timezone. Default range is
-the last 30 days ending today (UTC date); a range must be valid, start on or before end, and at most
-366 days.
+`/admin/stats`, per active school, with dates compared in the school's timezone.
+
+- **Range:** a switch of **Past week** (`?range=week`, 7 days ending today), **30 days** (the
+  default, no param), and **All time** (`?range=all`, no date bound), with the date span shown
+  beside the first two. Presets end today as a UTC date (`resolveStatsRange`, `lib/stats-range.ts`).
+- **Custom dates:** the From/To form submits `?from=&to=`, which wins over `range` and leaves no
+  preset highlighted. A custom range must be valid, start on or before end, and be at most 366
+  days; All time is the way past that limit. The service takes `{ from, to }` or
+  `{ allTime: true }`.
 
 - **Listings posted:** created in range.
 - **Approved listings with a message:** of the listings created in range that have an
@@ -231,12 +267,14 @@ as approved.
 - **`/settings` has profile (opens Clerk's profile), blocked users, and account deletion, and no
   home-school setting** (owner decision: the home school is set once at onboarding).
 - **Account deletion needs `DELETE` typed to confirm.**
+- **Stats presets end on today's UTC date,** so in the evening (US time) the shown span already
+  ends tomorrow. Custom dates over 366 days are refused; use All time.
 - **Trial stats** have the definitions in the Stats section; listings approved by SQL before the
   dashboard existed have no audit row and do not count as approved.
 - **Admin lists are capped:** 100 rows per listing tab, report queue, and each user-page list (listings, conversations,
   reports), while history lists are not capped; 200
   audit rows; 1,000 messages per admin conversation view ("Showing the latest 1,000 messages").
-  There is no pagination in v1.
+  Only the messages feed pages (100 per page, see Messages feed).
 - **The Pending tab and nav badge count only `pending` listings that are `active` and not expired.**
   Others cannot go live, so they are not work for the queue.
 - **Ban mirrors Clerk immediately** instead of waiting for the webhook (see Ban and unban). An admin

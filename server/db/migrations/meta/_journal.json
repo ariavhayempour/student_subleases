@@ -141,6 +141,13 @@
       "when": 1796947120669,
       "tag": "0019_free_proemial_gods",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796947606346,
+      "tag": "0020_lyrical_captain_cross",
+      "breakpoints": true
     }
   ]
 }
