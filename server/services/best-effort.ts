@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 
-// Storage cleanup must never mask the real outcome; leftovers are swept by a later job.
+// Side work (storage cleanup, flagging) must never mask the real outcome; failures go to Sentry.
 export async function bestEffort(cleanup: () => Promise<void>): Promise<void> {
   try {
     await cleanup();
