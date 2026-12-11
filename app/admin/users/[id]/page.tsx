@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ListingBadge } from '@/app/_components/listing-badge';
+import { ListingBadge, Tag } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound, requireAdminPage } from '@/app/_lib/guards';
 import { ACTION_LABELS, summarizeSnapshot } from '@/lib/audit-labels';
 import { formatMonthYear } from '@/lib/format';
 import {
+  AUTO_FLAG_LABEL,
+  AUTO_RESTRICT_REPORTERS,
   auditActorLabel,
   REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
@@ -13,6 +15,7 @@ import {
 } from '@/lib/moderation-options';
 import { getAdminUser, type AdminReportRow } from '@/server/services/admin-users';
 import { BanControls } from '../../_components/ban-controls';
+import { RestrictionControls } from '../../_components/restriction-controls';
 import {
   AdminPageHeader,
   AdminSection,
@@ -45,7 +48,11 @@ function ReportList({ rows }: { rows: AdminReportRow[] }) {
           <Dot />
           <LocalTime iso={report.createdAt.toISOString()} className="text-ink-2" />
           <Dot />
-          <span>{report.reporterName ?? 'Deleted user'}</span>
+          {report.source === 'system' ? (
+            <Tag className="bg-surface-2 text-ink-2">{AUTO_FLAG_LABEL}</Tag>
+          ) : (
+            <span>{report.reporterName ?? 'Deleted user'}</span>
+          )}
           <Dot />
           <span className="text-ink-2">{REPORT_STATUS_LABELS[report.status]}</span>
         </Row>
@@ -68,7 +75,12 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
         back={{ href: '/admin/listings', label: 'Back to admin' }}
         actions={
           canModerate ? (
-            <BanControls userId={user.id} displayName={user.displayName} banned={banned} />
+            <div className="space-y-2">
+              {user.messagingRestrictedAt && (
+                <RestrictionControls userId={user.id} displayName={user.displayName} />
+              )}
+              <BanControls userId={user.id} displayName={user.displayName} banned={banned} />
+            </div>
           ) : undefined
         }
       >
@@ -76,9 +88,18 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
           <ListingBadge
             badge={{ label: banned ? 'Banned' : 'Active', tone: banned ? 'danger' : 'success' }}
           />
+          {user.messagingRestrictedAt && (
+            <ListingBadge badge={{ label: 'Messaging restricted', tone: 'warning' }} />
+          )}
           <span>Joined {formatMonthYear(user.joinedAt)}</span>
           <span>{user.homeSchool ? user.homeSchool.name : 'No home school'}</span>
         </div>
+        {user.messagingRestrictedAt && (
+          <p className="text-sm font-semibold text-warn">
+            Restricted automatically <LocalTime iso={user.messagingRestrictedAt.toISOString()} />{' '}
+            after reports from {AUTO_RESTRICT_REPORTERS} people
+          </p>
+        )}
       </AdminPageHeader>
 
       <AdminSection id="listings" title="Listings">

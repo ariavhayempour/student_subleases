@@ -37,13 +37,19 @@ export default async function AdminReportPage({ params }: AdminReportPageProps) 
         back={{ href: '/admin/reports', label: 'Back to reports' }}
       >
         <p className="text-sm text-ink-2">
-          Reported by{' '}
-          {report.reporter ? (
-            <Link href={`/admin/users/${report.reporter.id}`} prefetch={false} className={LINK}>
-              {report.reporter.displayName}
-            </Link>
+          {report.source === 'system' ? (
+            'Flagged automatically: a cold message with a link'
           ) : (
-            'Deleted user'
+            <>
+              Reported by{' '}
+              {report.reporter ? (
+                <Link href={`/admin/users/${report.reporter.id}`} prefetch={false} className={LINK}>
+                  {report.reporter.displayName}
+                </Link>
+              ) : (
+                'Deleted user'
+              )}
+            </>
           )}{' '}
           · <LocalTime iso={report.createdAt.toISOString()} /> ·{' '}
           {REPORT_STATUS_LABELS[report.status]}

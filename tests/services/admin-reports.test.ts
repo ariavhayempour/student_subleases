@@ -71,6 +71,35 @@ describe('admin reports', () => {
       expect(mine(await listReports(actor, { school: '', reason: 'spam' }))).toEqual([recent.id]);
     }));
 
+  it('lists system reports with their source', () =>
+    withRollback(async () => {
+      const admin = await createUser();
+      const target = await createUser();
+      const system = await insertReport({
+        reporterId: null,
+        targetType: 'user',
+        targetId: target.id,
+        source: 'system',
+        details: 'Contains a link: cheapstays.net/uw',
+      });
+      const user = await insertReport({
+        reporterId: admin.id,
+        targetType: 'user',
+        targetId: target.id,
+      });
+      const actor = actorFor(admin.id, true);
+
+      const rows = await listReports(actor, {});
+      expect(rows.find((r) => r.id === system.id)).toMatchObject({
+        source: 'system',
+        reporterName: null,
+      });
+      expect(rows.find((r) => r.id === user.id)?.source).toBe('user');
+      const view = await getReport(actor, system.id);
+      expect(view.source).toBe('system');
+      expect(view.reporter).toBeNull();
+    }));
+
   it('labels each target, including deleted ones', () =>
     withRollback(async () => {
       const admin = await createUser();
