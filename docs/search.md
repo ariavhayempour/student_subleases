@@ -52,7 +52,11 @@ Signed-in non-admins are redirected to their home school's browse page. Admins g
   points. Clicking a rent pill opens a mini-card (cover, rent, title); clicking a count circle
   at a single point opens "N listings here" with rent and title links for each. Panning never re-queries; "Search this area" writes `bbox`
   (clamped to valid longitudes/latitudes, since a map zoomed out past one world reports
-  longitudes beyond ±180, then rounded to 5 decimals). A popup whose listings are all filtered
+  longitudes beyond ±180, then rounded to 5 decimals). A **Recenter map** control (Locate icon,
+  `recenter-control.tsx`) under the +/− buttons eases back to the campus at the school's default
+  zoom, the view a plain `/[school]` visit opens on, even when the URL has a `bbox`. It changes
+  nothing else, and it shows "Search this area" only when the URL has a `bbox`, since the campus
+  view is then not the searched area. A popup whose listings are all filtered
   out is closed for good. The map stays mounted across filter changes, so filter changes do not
   count as new Mapbox map loads. Without `NEXT_PUBLIC_MAPBOX_TOKEN` (CI) the pane shows "Map
   unavailable".

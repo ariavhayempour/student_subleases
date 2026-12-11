@@ -30,6 +30,7 @@ import { stackPinsByLocation } from '@/lib/pin-stacks';
 import type { LngLat } from '@/lib/validation/listing';
 import { clampBounds, roundBounds, type Bounds } from '@/lib/validation/search';
 import type { MapPin } from '@/server/services/search';
+import { RecenterControl } from './recenter-control';
 
 export type BrowseMapViewProps = {
   token: string;
@@ -270,6 +271,12 @@ export default function BrowseMapView({
     );
   }
 
+  // Code-driven moves carry no originalEvent, so set the prompt here: campus isn't the bbox.
+  function recenter() {
+    mapRef.current?.getMap().easeTo({ center: [campus.lng, campus.lat], zoom });
+    setMoved(Boolean(bounds));
+  }
+
   const dim = hoveredId ? 0.35 : 1;
   // Ids are comma-free UUIDs, so a substring hit is an exact id match; '|' matches none.
   const hoveredGroup: FilterSpecification = [
@@ -304,6 +311,7 @@ export default function BrowseMapView({
         onMoveEnd={handleMoveEnd}
       >
         <NavigationControl showCompass={false} />
+        <RecenterControl onRecenter={recenter} />
         <Marker longitude={campus.lng} latitude={campus.lat} anchor="left" offset={[-15, 0]}>
           <span className="pointer-events-none flex items-center gap-1.5">
             <span className="grid size-[30px] place-items-center rounded-[3px] bg-ink text-white shadow-[0_0_0_3px_#fff]">
