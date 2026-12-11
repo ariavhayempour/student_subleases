@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { toListingType } from '@/lib/listing-options';
 import { listingBadges } from '@/lib/listing-rules';
@@ -481,6 +481,8 @@ describe('admin listing services', () => {
 
   it('counts pending active listings and open reports', () =>
     withRollback(async () => {
+      // Repeatable read keeps rows committed by concurrent tests out of the before/after counts.
+      await db().execute(sql`set transaction isolation level repeatable read`);
       const { adminActor, owner, school, listing } = await setup();
       const base = await getAdminCounts(adminActor);
       await insertListing(owner.id, school.id, {
