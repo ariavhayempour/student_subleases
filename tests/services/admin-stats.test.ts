@@ -174,4 +174,27 @@ describe('trial stats', () => {
         (await fieldErrors(getTrialStats(actor, { from: '', to: '2026-03-01' }))).from,
       ).toEqual(['Choose a date']);
     }));
+
+  it('counts everything for all time, beyond the one-year range limit', () =>
+    withRollback(async () => {
+      const owner = await createUser();
+      const school = await createSchool();
+      await insertListing(owner.id, school.id, {
+        createdAt: at('2023-05-01T12:00:00Z'),
+        takenAt: at('2023-06-01T12:00:00Z'),
+      });
+      await insertListing(owner.id, school.id, { createdAt: at('2026-03-10T12:00:00Z') });
+      const all = await statsFor(school.slug, { allTime: true });
+      expect(all.listingsPosted).toBe(2);
+      expect(all.listingsTaken).toBe(1);
+      expect((await statsFor(school.slug)).listingsPosted).toBe(1);
+    }));
+
+  it('treats anything but allTime: true as a date range', () =>
+    withRollback(async () => {
+      const actor = await admin();
+      expect((await fieldErrors(getTrialStats(actor, { allTime: 'yes' }))).from).toEqual([
+        'Choose a date',
+      ]);
+    }));
 });

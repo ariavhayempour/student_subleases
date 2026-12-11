@@ -6,6 +6,7 @@ export const INBOX_LIMIT = 100;
 export const PREVIEW_LENGTH = 120;
 export const SAFETY_NOTICE =
   'Never send money or a deposit before seeing the place in person and meeting the tenant.';
+export const MESSAGING_PAUSED = 'Your messaging is paused while we review reports on your account.';
 export const DELETED_USER_LABEL = 'Deleted user';
 export const REMOVED_LISTING_LABEL = 'Listing removed';
 export const REALTIME_EVENT_NAME = 'message';
@@ -22,4 +23,4 @@ export type MessageView = {
 
 export type RealtimeEvent = { type: 'message'; conversationId: string; message: MessageView };
 
-export type ComposerState = 'open' | 'you_blocked' | 'cannot_reply' | 'deleted_user';
+export type ComposerState = 'open' | 'restricted' | 'you_blocked' | 'cannot_reply' | 'deleted_user';

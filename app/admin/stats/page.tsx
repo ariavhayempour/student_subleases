@@ -2,36 +2,38 @@ import type { Metadata } from 'next';
 import { orAdminNotFound } from '@/app/_lib/guards';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDuration, formatPercent } from '@/lib/format';
+import { formatDateRange, formatDuration, formatPercent } from '@/lib/format';
+import { resolveStatsRange, STATS_PRESET_LABELS, STATS_PRESETS } from '@/lib/stats-range';
 import { getActor } from '@/server/auth/get-actor';
 import { getTrialStats, type SchoolStats } from '@/server/services/admin-stats';
 import { listActiveSchools } from '@/server/services/schools';
 import { ValidationError } from '@/server/services/errors';
 import { AdminPageHeader, SchoolLabel, TABLE, TD, TH } from '../_components/admin-ui';
+import { SegmentedLinks } from '../_components/segmented-links';
 
 export const metadata: Metadata = { title: 'Admin · Stats' };
 
-const DAY_MS = 86_400_000;
-
-// Defaults to the last 30 days ending today (UTC date).
-function defaultRange(): { from: string; to: string } {
-  const today = new Date();
-  const start = new Date(today.getTime() - 29 * DAY_MS);
-  return { from: start.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) };
-}
+const first = (value: string | string[] | undefined) =>
+  typeof value === 'string' ? value : undefined;
 
 export default async function AdminStatsPage({ searchParams }: PageProps<'/admin/stats'>) {
   const params = await searchParams;
-  const defaults = defaultRange();
-  const from = typeof params.from === 'string' ? params.from : defaults.from;
-  const to = typeof params.to === 'string' ? params.to : defaults.to;
+  const selection = resolveStatsRange({
+    range: first(params.range),
+    from: first(params.from),
+    to: first(params.to),
+  });
+  const from = selection.preset === 'all' ? '' : selection.from;
+  const to = selection.preset === 'all' ? '' : selection.to;
   const [actor, schools] = await Promise.all([getActor(), listActiveSchools()]);
   const colors = new Map(schools.map((s) => [s.slug, s.theme.primary]));
 
   let stats: SchoolStats[] | null = null;
   let error: string | null = null;
   try {
-    stats = await orAdminNotFound(getTrialStats(actor, { from, to }));
+    stats = await orAdminNotFound(
+      getTrialStats(actor, selection.preset === 'all' ? { allTime: true } : { from, to }),
+    );
   } catch (e) {
     if (!(e instanceof ValidationError)) throw e;
     error = e.fieldErrors.to?.[0] ?? e.fieldErrors.from?.[0] ?? 'Choose a valid date range';
@@ -40,36 +42,52 @@ export default async function AdminStatsPage({ searchParams }: PageProps<'/admin
   return (
     <div className="space-y-6">
       <AdminPageHeader title="Trial stats" />
-      <form method="get" action="/admin/stats" className="flex flex-wrap items-start gap-3">
-        <div className="grid gap-1.5">
-          <label htmlFor="stats-from" className="text-[13px] font-semibold text-ink">
-            From
-          </label>
-          <Input id="stats-from" type="date" name="from" defaultValue={from} className="w-44" />
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="stats-to" className="text-[13px] font-semibold text-ink">
-            To
-          </label>
-          <Input
-            id="stats-to"
-            type="date"
-            name="to"
-            defaultValue={to}
-            className="w-44"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? 'stats-to-error' : undefined}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex items-center gap-3.5">
+          <SegmentedLinks
+            label="Range"
+            current={selection.preset === 'custom' ? null : selection.preset}
+            options={STATS_PRESETS.map((preset) => ({
+              key: preset,
+              label: STATS_PRESET_LABELS[preset],
+              href: preset === '30d' ? '/admin/stats' : `/admin/stats?range=${preset}`,
+            }))}
           />
-          {error && (
-            <p id="stats-to-error" className="text-sm text-bad">
-              {error}
-            </p>
+          {(selection.preset === 'week' || selection.preset === '30d') && (
+            <p className="text-sm text-ink-2">{formatDateRange(selection.from, selection.to)}</p>
           )}
         </div>
-        <Button type="submit" variant="outline" className="mt-[1.4rem]">
-          Apply
-        </Button>
-      </form>
+        <form method="get" action="/admin/stats" className="flex flex-wrap items-start gap-3">
+          <div className="grid gap-1.5">
+            <label htmlFor="stats-from" className="text-[13px] font-semibold text-ink">
+              From
+            </label>
+            <Input id="stats-from" type="date" name="from" defaultValue={from} className="w-44" />
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="stats-to" className="text-[13px] font-semibold text-ink">
+              To
+            </label>
+            <Input
+              id="stats-to"
+              type="date"
+              name="to"
+              defaultValue={to}
+              className="w-44"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'stats-to-error' : undefined}
+            />
+            {error && (
+              <p id="stats-to-error" className="text-sm text-bad">
+                {error}
+              </p>
+            )}
+          </div>
+          <Button type="submit" variant="outline" className="mt-[1.4rem]">
+            Apply
+          </Button>
+        </form>
+      </div>
       {stats && (
         <>
           <table className={TABLE}>

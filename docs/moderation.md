@@ -1,6 +1,7 @@
 # Moderation
 
-Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks), `account.ts`
+Code: `server/services/reports.ts` (create, auto-hide, auto-restrict), `link-flags.ts` (link
+auto-flag), `lib/link-detection.ts` (link finder), `moderation.ts` (blocks), `account.ts`
 (deletion), `server/clerk/users.ts` (Clerk Backend API wrapper), `audit.ts`, `locks.ts`,
 `best-effort.ts`. UI: `app/_components/report-button.tsx` and `report-dialog.tsx`,
 `app/_lib/report-action.ts`, `app/settings/`. Constants (limits, labels, copy) live in
@@ -60,6 +61,59 @@ Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks)
   listing, which writes `hid_listing`, sets `reviewed_at`, and clears the flag: that is how an
   admin confirms an auto-hide. Unhide restores `approved`.
 
+## Auto-restrict
+
+- A user who has reports from **3 distinct reporters** (`AUTO_RESTRICT_REPORTERS`) since their last
+  messaging review (`messaging_reviewed_at`, or `created_at` if never reviewed) gets
+  `users.messaging_restricted_at = now()`. `createReport` runs the check (`restrictIfReported`) in
+  the same transaction as the report insert, so the restriction lands with the third report and
+  returns `autoRestricted: true`. The same transaction writes an `auto_restricted_user` audit row
+  with no admin ("System").
+- **What counts:** reports whose target is the user, or any message they sent, from non-null
+  reporters, with `source = 'user'`, filed after the count start. Reports on their listings do not
+  count (those feed auto-hide).
+- **What it does:** the restricted user cannot send or start conversations (composer state
+  `restricted`, "Your messaging is paused while we review reports on your account."; see
+  `messaging.md`). Everything else works, and they still receive messages.
+- **Lock:** the count runs under the subject's `users` row locked `for no key update`, so
+  concurrent reports cross the threshold exactly once. Not `for update`: the report insert holds a
+  key-share lock on the reporter's row, so two people reporting each other would deadlock. Like
+  auto-hide, the count start is read as text to keep microseconds.
+- **Never applies to** admins, or to a user who is already restricted.
+- **Lifting:** an admin's **Lift restriction** (see `admin.md`) clears `messaging_restricted_at`,
+  sets `messaging_reviewed_at = now()`, and writes `lifted_restriction`. Reports filed before then no
+  longer count, so a lifted user needs 3 new reporters to be restricted again.
+- A ban is separate: banning does not touch the restriction, and unbanning does not lift it.
+
+## Link auto-flag
+
+- A **cold message** that contains a website link files a system report so an admin can review it.
+  The message is still delivered; the flag never blocks or holds a send. Cold means no message in
+  the conversation from anyone other than the sender (`is distinct from`, so a deleted former
+  participant's message counts as a reply).
+- **The report:** `source = 'system'`, no reporter, target the message, reason `spam`, details
+  `Contains a link: <links>` (cut to 1,000 characters). The queue shows the reporter as "Auto-flag"
+  and the report page reads "Flagged automatically: a cold message with a link".
+- **Link finder** (`findLinks`, `lib/link-detection.ts`): scheme URLs (`http://`, `https://`),
+  `www.` hosts, and bare domains whose TLD is on an allowlist (`LINK_TLDS`, which includes
+  shorteners and link-in-bio hosts such as `ee`, `gl`, `gle`, `ai`, `ca`, `ru`, `cc`, and `tv`;
+  "St.Paul" and "a.m." are not domains). Emails and phone numbers never match, and neither does
+  a host right after `%`, so percent-encoded URLs (a sign-in `redirect_url`) are left alone. The
+  site's own host and its subdomains are ignored (the host from `siteUrl()`; a backslash ends the
+  host as browsers read it, so `https://evil.com\@own.com` is judged by `evil.com`). A bare domain
+  whose TLD is Title-case and also an English word (`WORD_TLDS`, such as `me`, `to`, `us`) is
+  treated as a sentence with a missing space ("May.To") and ignored, unless the match has a `/`
+  path ("cheap.Shop/deal" is flagged); non-word TLDs match in any case ("CheapStays.Com" is
+  flagged). When a match's host is the site's own (scheme, `www.`, or bare), the rest of that
+  match is rescanned, so `own.com/,cheapstays.com` still flags `cheapstays.com`.
+- **When it runs:** after the send commits, inside `bestEffort` (so a failure goes to Sentry and
+  never fails the send), from both `sendMessage` and `startConversation`.
+- **One open flag per sender:** `flagColdLinkMessage` takes a per-sender advisory lock
+  (`hashtext('link-flags:' || senderId)`), and skips if the sender already has an open system
+  report on any of their messages. The lock is the only dedupe, because `reports_open_unique`
+  treats null reporters as distinct. Resolving the flag lets the next cold link be flagged.
+- A system report never counts toward auto-restrict or auto-hide.
+
 ## Blocks
 
 - **Block user / Unblock** are in the thread menu (see `messaging.md`). `/settings` lists every
@@ -103,8 +157,8 @@ Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks)
 ## Side-effect helpers
 
 - `bestEffort(cleanup)` (`best-effort.ts`) runs storage cleanup after commit and sends failures to
-  Sentry instead of failing the request. Used by listing saves and deletes, admin delete, and
-  user deletion.
+  Sentry instead of failing the request. Used by listing saves and deletes, admin delete, user
+  deletion, and the link auto-flag after a send.
 - `lockMessagingUsers(executor, ids)` (`locks.ts`) takes `pg_advisory_xact_lock` for each distinct
   id in sorted order, so two callers locking the same pair cannot deadlock. Used by messaging,
   `blockUser`, and ban/unban.
@@ -120,6 +174,20 @@ Code: `server/services/reports.ts` (create, auto-hide), `moderation.ts` (blocks)
 - **Resolved reports still count toward the 3 distinct reporters.** Resolving two reports with no
   action does not reset the count; only a review of the listing does.
 - **Auto-hide never touches a listing that is not `approved`.** It cannot un-reject or re-hide.
+- **Any reporter counts toward auto-restrict.** There is no weighting by account age, and it is
+  not limited to people who talked to the user. Three accounts can restrict someone; an admin lifts
+  it from the user page.
+- **Auto-restrict counts reports on the user and their messages only,** not reports on their
+  listings, and a deleted reporter's report stops counting.
+- **Resolved reports still count toward auto-restrict;** only lifting the restriction (a messaging
+  review) resets the count.
+- **The link flag looks at outgoing messages only:** it checks the sender's cold message, never one
+  they received. Links in a reply to an existing exchange are not flagged.
+- **Flags never count** toward restriction or auto-hide, and there is **one open flag per sender**
+  at a time; more cold links wait until an admin resolves it.
+- **Emails and phone numbers are never flagged;** only links (owner decision).
+- **A restriction outranks a block the user set,** but the thread still offers Unblock (see
+  `messaging.md`).
 - **There is no home-school setting.** The home school is chosen once at onboarding; `/settings`
   has only profile, blocked users, and account deletion.
 - **Name, email, and password** are edited in Clerk's profile (`Edit profile` opens

@@ -1,6 +1,6 @@
 import { db } from '@/server/db/client';
 import type { AdminAction } from '@/server/services/audit';
-import type { ReportReason, ReportTargetType } from '@/lib/moderation-options';
+import type { ReportReason, ReportSource, ReportTargetType } from '@/lib/moderation-options';
 import { adminAuditLog, reports } from '@/server/db/schema';
 
 export async function insertReport(values: {
@@ -10,6 +10,8 @@ export async function insertReport(values: {
   reason?: ReportReason;
   status?: 'open' | 'resolved';
   createdAt?: Date;
+  source?: ReportSource;
+  details?: string;
 }): Promise<typeof reports.$inferSelect> {
   const [row] = await db()
     .insert(reports)

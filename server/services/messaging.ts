@@ -3,6 +3,7 @@ import { and, count, eq, gt, inArray, sql } from 'drizzle-orm';
 import {
   MAX_MESSAGES_PER_MINUTE,
   MAX_NEW_CONVERSATIONS_PER_DAY,
+  MESSAGING_PAUSED,
   type ComposerState,
   type MessageView,
   type RealtimeEvent,
@@ -18,6 +19,8 @@ import { conversations, listings, messages, schools, users } from '@/server/db/s
 import { publishToUser } from '@/server/realtime/publish';
 import { requireUser, type Actor } from './actor';
 import { Forbidden, NotFound, parseInput, RateLimited, ValidationError } from './errors';
+import { bestEffort } from './best-effort';
+import { flagColdLinkMessage } from './link-flags';
 import { lockMessagingUsers } from './locks';
 import { isPublicListing, noBlockWith } from './listing-sql';
 import { assertInHomeSchool } from './school-lock';
@@ -60,17 +63,25 @@ export async function composerStateWithBlock(
   { viewerBlocked, blockedByOther }: BlockState,
   executor: DbExecutor = db(),
 ): Promise<ComposerState> {
-  if (viewerBlocked) return 'you_blocked';
   const rows = await executor
-    .select({ status: users.status })
+    .select({
+      id: users.id,
+      status: users.status,
+      messagingRestrictedAt: users.messagingRestrictedAt,
+    })
     .from(users)
     .where(inArray(users.id, [viewerId, otherId]));
+  // Only the viewer's own restriction matters; it outranks a block they set.
+  if (rows.some((row) => row.id === viewerId && row.messagingRestrictedAt !== null))
+    return 'restricted';
+  if (viewerBlocked) return 'you_blocked';
   if (blockedByOther || rows.some((row) => row.status === 'banned')) return 'cannot_reply';
   return 'open';
 }
 
 function assertOpen(state: ComposerState): void {
   if (state === 'deleted_user') throw new Forbidden('This account was deleted');
+  if (state === 'restricted') throw new Forbidden(MESSAGING_PAUSED);
   if (state === 'you_blocked') throw new Forbidden('You blocked this user');
   if (state === 'cannot_reply') throw new Forbidden(CANNOT_REPLY);
 }
@@ -159,6 +170,18 @@ async function insertMessageInto(
   return toMessageView(row);
 }
 
+// A broken flag must never fail a send that already committed.
+function flagColdLink(
+  id: string,
+  conversationId: string,
+  senderId: string,
+  body: string,
+): Promise<void> {
+  return bestEffort(async () => {
+    await flagColdLinkMessage({ id, conversationId, senderId, body });
+  });
+}
+
 async function publishMessage(
   senderId: string,
   recipientId: string | null,
@@ -207,6 +230,7 @@ export async function sendMessage(actor: Actor, input: unknown): Promise<SendRes
   });
   const result: SendResult = { conversationId: conversation.id, message };
   await publishMessage(user.userId, recipientId, result);
+  await flagColdLink(message.id, conversation.id, user.userId, body);
   return result;
 }
 
@@ -228,10 +252,11 @@ export async function startConversation(actor: Actor, input: unknown): Promise<S
   if (listing.ownerId === user.userId) throw new Forbidden("You can't message yourself");
   await assertInHomeSchool(user, listing.schoolId);
   const [self] = await db()
-    .select({ status: users.status })
+    .select({ status: users.status, messagingRestrictedAt: users.messagingRestrictedAt })
     .from(users)
     .where(eq(users.id, user.userId));
   if (!self || self.status === 'banned') throw new Forbidden(CANNOT_REPLY);
+  if (self.messagingRestrictedAt) throw new Forbidden(MESSAGING_PAUSED);
 
   const [existing] = await db()
     .select()
@@ -278,6 +303,7 @@ export async function startConversation(actor: Actor, input: unknown): Promise<S
   });
   const result: SendResult = { conversationId: conversation.id, message };
   await publishMessage(user.userId, listing.ownerId, result);
+  await flagColdLink(message.id, conversation.id, user.userId, body);
   return result;
 }
 

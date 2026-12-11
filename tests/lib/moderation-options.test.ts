@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auditActorLabel, REPORT_REASONS, REPORT_TARGET_TYPES } from '@/lib/moderation-options';
-import { banSchema, conversationFromSchema } from '@/lib/validation/moderation';
+import { banSchema, conversationFromSchema, messageFeedSchema } from '@/lib/validation/moderation';
 import { reportReason, reportTargetType } from '@/server/db/schema';
 
 describe('moderation options', () => {
@@ -19,6 +19,13 @@ describe('auditActorLabel', () => {
 
   it('labels the system auto-hide as System', () => {
     expect(auditActorLabel({ adminName: null, action: 'auto_hid_listing' })).toBe('System');
+  });
+
+  it('labels the system auto-restriction as System', () => {
+    expect(auditActorLabel({ adminName: null, action: 'auto_restricted_user' })).toBe('System');
+    expect(auditActorLabel({ adminName: null, action: 'lifted_restriction' })).toBe(
+      'Deleted admin',
+    );
   });
 
   it('labels any other row without an admin as Deleted admin', () => {
@@ -56,9 +63,14 @@ describe('conversationFromSchema', () => {
     });
   });
 
+  it('parses the messages feed origin', () => {
+    expect(conversationFromSchema.parse('messages')).toEqual({ kind: 'messages' });
+  });
+
   it('rejects anything else', () => {
     for (const value of [
       undefined,
+      'messages:x',
       ['user:user_2abc'],
       'report:not-a-uuid',
       'user:../../x',
@@ -67,5 +79,29 @@ describe('conversationFromSchema', () => {
     ]) {
       expect(conversationFromSchema.safeParse(value).success).toBe(false);
     }
+  });
+});
+
+describe('messageFeedSchema', () => {
+  it('defaults to the last 24 hours, unfiltered', () => {
+    expect(messageFeedSchema.parse({})).toEqual({ window: '24h' });
+  });
+
+  it('keeps valid filters', () => {
+    const before = '6f1c2b8e-3d4a-4b5c-9d6e-7f8a9b0c1d2e';
+    expect(
+      messageFeedSchema.parse({ window: '7d', school: 'ucla', sender: 'user_2abc', before }),
+    ).toEqual({ window: '7d', school: 'ucla', sender: 'user_2abc', before });
+  });
+
+  it('drops invalid filters instead of failing', () => {
+    expect(
+      messageFeedSchema.parse({
+        window: 'forever',
+        school: ['a', 'b'],
+        sender: 'nobody',
+        before: 'not-a-uuid',
+      }),
+    ).toEqual({ window: '24h' });
   });
 });

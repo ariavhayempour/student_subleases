@@ -5,6 +5,7 @@ import { orAdminNotFound } from '@/app/_lib/guards';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/app/_components/listing-badge';
 import {
+  AUTO_FLAG_LABEL,
   REPORT_REASONS,
   REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
@@ -126,7 +127,13 @@ export default async function AdminReportsPage({ searchParams }: PageProps<'/adm
                       />
                     )}
                   </td>
-                  <td className={TD}>{row.reporterName ?? 'Deleted user'}</td>
+                  <td className={TD}>
+                    {row.source === 'system' ? (
+                      <Tag className="bg-surface-2 text-ink-2">{AUTO_FLAG_LABEL}</Tag>
+                    ) : (
+                      (row.reporterName ?? 'Deleted user')
+                    )}
+                  </td>
                   <td className={TD}>
                     <Tag
                       className={

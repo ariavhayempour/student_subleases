@@ -16,9 +16,11 @@ type AdminConversationPageProps = {
 function backLink(from: unknown): { href: string; label: string } {
   const parsed = conversationFromSchema.safeParse(from);
   if (!parsed.success) return { href: '/admin/reports', label: 'Back to reports' };
-  return parsed.data.kind === 'report'
-    ? { href: `/admin/reports/${parsed.data.id}`, label: 'Back to report' }
-    : { href: `/admin/users/${parsed.data.id}`, label: 'Back to user' };
+  const target = parsed.data;
+  if (target.kind === 'messages') return { href: '/admin/messages', label: 'Back to messages' };
+  return target.kind === 'report'
+    ? { href: `/admin/reports/${target.id}`, label: 'Back to report' }
+    : { href: `/admin/users/${target.id}`, label: 'Back to user' };
 }
 
 export default async function AdminConversationPage({

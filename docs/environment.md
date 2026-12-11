@@ -53,6 +53,10 @@ constants in `lib/contact.ts`; Vercel Web Analytics needs no key. hCaptcha refus
   started in the runner; its local URL, secret key, and publishable key are exported to the job
   environment (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is what the browser subscription and the
   Realtime tests need).
+- Both `ci.yml` jobs pin the Supabase CLI (`version:` on `supabase/setup-cli`). `latest` makes
+  the action look up the newest release through the GitHub API, and that lookup can hit a rate
+  limit and fail the job before any test runs. To upgrade, bump both pins together and check
+  that CI passes.
 - `migrate.yml`: PRs touching `server/db/migrations/**` apply migrations to **staging**;
   merges to `main` apply them to **production** (GitHub `production` environment). It can also
   be run by hand (Actions → Migrate → Run workflow, or

@@ -3,6 +3,8 @@ import type { AuditEntry } from '@/server/services/audit';
 
 export const REPORT_TARGET_TYPES = ['user', 'listing', 'message'] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
+export const REPORT_SOURCES = ['user', 'system'] as const;
+export type ReportSource = (typeof REPORT_SOURCES)[number];
 export const REPORT_REASONS = ['scam', 'spam', 'inappropriate', 'harassment', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
@@ -30,6 +32,8 @@ export const REJECTABLE_STATUSES: readonly ReviewStatus[] = ['pending', 'approve
 export const REPORT_DETAILS_MAX = 1000;
 export const MAX_REPORTS_PER_DAY = 20;
 export const AUTO_HIDE_REPORTERS = 3;
+export const AUTO_RESTRICT_REPORTERS = 3;
+export const AUTO_FLAG_LABEL = 'Auto-flag';
 export const ADMIN_NOTE_MAX = 1000;
 export const ADMIN_LIST_LIMIT = 100;
 export const AUDIT_LIST_LIMIT = 200;
@@ -41,8 +45,10 @@ export const REPORT_RATE_LIMITED = 'You can send up to 20 reports a day. Try aga
 export const STALE_REVIEW = 'This listing was edited — reload to review the new version';
 export const REVIEW_STATE_CHANGED = "This listing's review status changed — reload";
 
-// Only the auto-hide is written without an admin; any other null admin was deleted.
+// Only system actions (auto-hide, auto-restrict) have no admin; any other null admin was deleted.
 export function auditActorLabel(entry: Pick<AuditEntry, 'adminName' | 'action'>): string {
   if (entry.adminName) return entry.adminName;
-  return entry.action === 'auto_hid_listing' ? 'System' : 'Deleted admin';
+  return entry.action === 'auto_hid_listing' || entry.action === 'auto_restricted_user'
+    ? 'System'
+    : 'Deleted admin';
 }

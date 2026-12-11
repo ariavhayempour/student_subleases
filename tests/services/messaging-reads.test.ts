@@ -241,6 +241,20 @@ describe('getThread', () => {
       expect((await getThread(actorFor(renter.id), conversation.id)).composer).toBe('open');
     }));
 
+  it('keeps the viewer block flag when a restriction outranks the composer state', () =>
+    withRollback(async () => {
+      const { owner, renter, conversation } = await setup();
+      await blockUser(actorFor(owner.id), { userId: renter.id });
+      await db()
+        .update(users)
+        .set({ messagingRestrictedAt: new Date() })
+        .where(eq(users.id, owner.id));
+      const view = await getThread(actorFor(owner.id), conversation.id);
+      expect(view.composer).toBe('restricted');
+      expect(view.viewerBlocked).toBe(true);
+      expect((await getThread(actorFor(renter.id), conversation.id)).viewerBlocked).toBe(false);
+    }));
+
   it('survives a deleted participant and a deleted listing', () =>
     withRollback(async () => {
       const { owner, renter, conversation } = await setup();

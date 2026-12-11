@@ -9,6 +9,7 @@ import type { ThreadView } from '@/server/services/messaging-reads';
 import { loadEarlierMessagesAction, markReadAction, sendMessageAction } from '../actions';
 import { MessageComposer } from './message-composer';
 import { MessageList } from './message-list';
+import { PausedNotice } from './paused-notice';
 import { SafetyNote } from './safety-note';
 import { UnblockNotice } from './unblock-notice';
 
@@ -153,7 +154,7 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
           }}
         />
       )}
-      {thread.composer === 'you_blocked' && thread.otherUser && (
+      {thread.viewerBlocked && thread.otherUser && (
         <UnblockNotice otherUserId={thread.otherUser.id} />
       )}
       {thread.composer === 'cannot_reply' && (
@@ -161,6 +162,7 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
           You can&apos;t reply to this conversation
         </p>
       )}
+      {thread.composer === 'restricted' && <PausedNotice />}
       {thread.composer === 'deleted_user' && (
         <p className="border-t border-line bg-surface-2 px-5 py-4 text-sm text-ink-2">
           This account was deleted

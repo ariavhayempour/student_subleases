@@ -95,6 +95,34 @@ describe('schema', () => {
       await db().insert(reports).values(report);
     }));
 
+  it('defaults a report source to user and allows system reports with no reporter', () =>
+    withRollback(async () => {
+      const reporter = await createUser();
+      const [byUser] = await db()
+        .insert(reports)
+        .values({ reporterId: reporter.id, targetType: 'user', targetId: 'u1', reason: 'spam' })
+        .returning();
+      expect(byUser.source).toBe('user');
+      const [bySystem] = await db()
+        .insert(reports)
+        .values({
+          reporterId: null,
+          source: 'system',
+          targetType: 'message',
+          targetId: 'm1',
+          reason: 'spam',
+        })
+        .returning();
+      expect(bySystem.source).toBe('system');
+    }));
+
+  it('starts users unrestricted', () =>
+    withRollback(async () => {
+      const user = await createUser();
+      expect(user.messagingRestrictedAt).toBeNull();
+      expect(user.messagingReviewedAt).toBeNull();
+    }));
+
   it('allows one photo per position in a listing', () =>
     withRollback(async () => {
       const owner = await createUser();

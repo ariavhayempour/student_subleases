@@ -5,7 +5,8 @@ import { adminAuditLog, users, type adminAction } from '@/server/db/schema';
 import { requireAdmin, type Actor } from './actor';
 
 export type AdminAction = (typeof adminAction.enumValues)[number];
-export type AuditTargetType = 'listing' | 'user' | 'report' | 'conversation';
+// 'messages' is the all-messages feed; a feed filtered to one sender is logged against that user.
+export type AuditTargetType = 'listing' | 'user' | 'report' | 'conversation' | 'messages';
 
 // Runs on the caller's executor so the audit row commits or rolls back with the action.
 export async function writeAudit(

@@ -4,6 +4,7 @@ import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
 import {
   ADMIN_LIST_LIMIT,
   type ReportReason,
+  type ReportSource,
   type ReportTargetType,
 } from '@/lib/moderation-options';
 import { formatDisplayName } from '@/lib/display-name';
@@ -31,6 +32,7 @@ export type AdminReportRow = {
   reason: ReportReason;
   status: 'open' | 'resolved';
   reporterName: string | null;
+  source: ReportSource;
   targetLabel: string;
   schoolSlug: string | null;
 };
@@ -43,6 +45,7 @@ export type AdminUserView = {
   homeSchool: { slug: string; name: string } | null;
   // null when Clerk could not say (unreachable or no such account)
   isAdmin: boolean | null;
+  messagingRestrictedAt: Date | null;
   listings: AdminListingRow[];
   conversations: {
     id: string;
@@ -79,6 +82,7 @@ export function reportRowsQuery() {
       reason: reports.reason,
       status: reports.status,
       reporterName: reporter.displayName,
+      source: reports.source,
       targetLabel: sql<string>`coalesce(case ${reports.targetType}
         when 'listing' then ${targetListing.title}
         when 'user' then ${targetUser.displayName}
@@ -143,6 +147,7 @@ export async function getAdminUser(actor: Actor, userId: string): Promise<AdminU
       displayName: users.displayName,
       status: users.status,
       joinedAt: users.createdAt,
+      messagingRestrictedAt: users.messagingRestrictedAt,
       schoolSlug: homeSchool.slug,
       schoolName: homeSchool.name,
     })
@@ -195,6 +200,7 @@ export async function getAdminUser(actor: Actor, userId: string): Promise<AdminU
     homeSchool:
       row.schoolSlug && row.schoolName ? { slug: row.schoolSlug, name: row.schoolName } : null,
     isAdmin,
+    messagingRestrictedAt: row.messagingRestrictedAt,
     listings: ownedListings.map(toAdminListingRow),
     conversations: convoRows.map((c) => {
       const isHost = c.hostId === userId;
@@ -247,3 +253,27 @@ export const banUser = (actor: Actor, input: unknown): Promise<void> => setBan(a
 
 export const unbanUser = (actor: Actor, input: unknown): Promise<void> =>
   setBan(actor, input, false);
+
+export async function liftRestriction(actor: Actor, input: unknown): Promise<void> {
+  const admin = requireAdmin(actor);
+  const { userId } = parseInput(banSchema, input);
+  await db().transaction(async (tx) => {
+    const [row] = await tx
+      .select({ messagingRestrictedAt: users.messagingRestrictedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for('no key update');
+    if (!row) throw new NotFound('User not found');
+    if (!row.messagingRestrictedAt) return;
+    await tx
+      .update(users)
+      .set({ messagingRestrictedAt: null, messagingReviewedAt: sql`now()` })
+      .where(eq(users.id, userId));
+    await writeAudit(tx, {
+      adminId: admin.userId,
+      action: 'lifted_restriction',
+      targetType: 'user',
+      targetId: userId,
+    });
+  });
+}

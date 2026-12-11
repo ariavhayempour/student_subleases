@@ -13,3 +13,14 @@ export async function resetMessaging(userIds: string[]): Promise<void> {
     await sql.end();
   }
 }
+
+export async function setMessagingRestricted(userId: string, restricted: boolean): Promise<void> {
+  const sql = postgres(process.env.DATABASE_URL ?? LOCAL_DATABASE_URL, { max: 1, prepare: false });
+  try {
+    await sql`
+      update users set messaging_restricted_at = ${restricted ? sql`now()` : null}
+      where id = ${userId}`;
+  } finally {
+    await sql.end();
+  }
+}

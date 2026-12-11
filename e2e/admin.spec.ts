@@ -14,6 +14,7 @@ import {
   removeReports,
   sweepThrowawayUsers,
 } from './helpers/moderation';
+import { setMessagingRestricted } from './helpers/messaging';
 import { adminUserEmail, secondUserEmail, signInTestUser, testUserEmail } from './helpers/sign-in';
 
 const REJECT_NOTE = 'Photos do not match the address';
@@ -229,6 +230,33 @@ test('the admin bans and unbans a user', async ({ browser }) => {
   await page.getByRole('button', { name: 'Unban user' }).click();
   await expect(page.getByText('Active', { exact: true })).toBeVisible(SLOW);
   expect((await getClerkUser(throwaway.id)).banned).toBe(false);
+});
+
+test('an admin lifts a messaging restriction', async ({ browser }) => {
+  requireUsers();
+  test.skip(!process.env.CLERK_SECRET_KEY && !process.env.CI, 'CLERK_SECRET_KEY not set');
+  expect(process.env.CLERK_SECRET_KEY, 'CLERK_SECRET_KEY must be set in CI').toBeTruthy();
+  const admin = await signIn(browser, adminUserEmail);
+  const throwaway = await createThrowawayUser();
+  throwawayId = throwaway.id;
+  await setMessagingRestricted(throwaway.id, true);
+
+  const page = admin.page;
+  try {
+    await page.goto(`/admin/users/${throwaway.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: throwaway.displayName })).toBeVisible(
+      SLOW,
+    );
+    await expect(page.getByText('Messaging restricted', { exact: true })).toBeVisible(SLOW);
+    await expect(page.getByText(/^Restricted automatically /)).toBeVisible(SLOW);
+
+    page.once('dialog', (d) => void d.accept());
+    await page.getByRole('button', { name: 'Lift restriction' }).click();
+    await expect(page.getByText('Messaging restricted', { exact: true })).toHaveCount(0, SLOW);
+    await expect(page.getByRole('button', { name: 'Lift restriction' })).toHaveCount(0, SLOW);
+  } finally {
+    await setMessagingRestricted(throwaway.id, false);
+  }
 });
 
 test('students stay on their school while the admin switches schools', async ({ browser }) => {

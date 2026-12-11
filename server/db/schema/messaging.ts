@@ -47,6 +47,7 @@ export const messages = pgTable(
   (t) => [
     index('messages_conversation').on(t.conversationId, t.createdAt),
     index('messages_sender_rate').on(t.senderId, t.createdAt),
+    index('messages_created').on(t.createdAt, t.id),
     check('messages_body_length', sql`char_length(${t.body}) between 1 and 2000`),
   ],
 ).enableRLS();

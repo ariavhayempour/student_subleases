@@ -4,7 +4,7 @@ import { db } from '@/server/db/client';
 import { adminAuditLog, users } from '@/server/db/schema';
 import { getClerkAccount, setClerkBan, type ClerkAccount } from '@/server/clerk/users';
 import { ANONYMOUS } from '@/server/services/actor';
-import { banUser, getAdminUser, unbanUser } from '@/server/services/admin-users';
+import { banUser, getAdminUser, liftRestriction, unbanUser } from '@/server/services/admin-users';
 import { Forbidden, NotFound, ValidationError } from '@/server/services/errors';
 import { searchListings } from '@/server/services/search';
 import { withRollback } from '../helpers/db';
@@ -281,5 +281,60 @@ describe('getAdminUser', () => {
 
       expect(view.isAdmin).toBeNull();
       expect(view.reportsFiled[0]).toMatchObject({ targetLabel: 'Deleted', schoolSlug: null });
+    }));
+});
+
+describe('liftRestriction', () => {
+  it('admins only', () =>
+    withRollback(async () => {
+      const target = await createUser({ messagingRestrictedAt: new Date() });
+      const input = { userId: target.id };
+      await expect(liftRestriction(ANONYMOUS, input)).rejects.toBeInstanceOf(Forbidden);
+      await expect(liftRestriction(actorFor(target.id), input)).rejects.toBeInstanceOf(Forbidden);
+    }));
+
+  it('returns NotFound for a missing user', () =>
+    withRollback(async () => {
+      const admin = await createUser();
+      await expect(
+        liftRestriction(actorFor(admin.id, true), { userId: 'user_missing' }),
+      ).rejects.toBeInstanceOf(NotFound);
+    }));
+
+  it('clears the restriction and resets the count', () =>
+    withRollback(async () => {
+      const admin = await createUser();
+      const target = await createUser({ messagingRestrictedAt: new Date() });
+      await liftRestriction(actorFor(admin.id, true), { userId: target.id });
+      const [row] = await db().select().from(users).where(eq(users.id, target.id));
+      expect(row.messagingRestrictedAt).toBeNull();
+      expect(row.messagingReviewedAt).not.toBeNull();
+      const audit = await auditRows(target.id);
+      expect(audit).toHaveLength(1);
+      expect(audit[0]).toMatchObject({
+        action: 'lifted_restriction',
+        adminId: admin.id,
+        targetType: 'user',
+      });
+    }));
+
+  it('does nothing when not restricted', () =>
+    withRollback(async () => {
+      const admin = await createUser();
+      const target = await createUser();
+      await liftRestriction(actorFor(admin.id, true), { userId: target.id });
+      const [row] = await db().select().from(users).where(eq(users.id, target.id));
+      expect(row.messagingReviewedAt).toBeNull();
+      expect(await auditRows(target.id)).toHaveLength(0);
+    }));
+
+  it('shows the restriction on the admin user view', () =>
+    withRollback(async () => {
+      const admin = await createUser();
+      const restricted = new Date('2026-01-02T03:04:05Z');
+      const target = await createUser({ messagingRestrictedAt: restricted });
+      vi.mocked(getClerkAccount).mockResolvedValue(account(target.id));
+      const view = await getAdminUser(actorFor(admin.id, true), target.id);
+      expect(view.messagingRestrictedAt).toEqual(restricted);
     }));
 });

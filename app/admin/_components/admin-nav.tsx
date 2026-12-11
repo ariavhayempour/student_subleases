@@ -1,6 +1,13 @@
 'use client';
 
-import { BarChart3, ClipboardList, Flag, LayoutDashboard, ScrollText } from 'lucide-react';
+import {
+  BarChart3,
+  ClipboardList,
+  Flag,
+  LayoutDashboard,
+  MessageCircle,
+  ScrollText,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -13,6 +20,7 @@ export function AdminNav({ pendingListings, openReports }: AdminNavProps) {
     { href: '/admin', label: 'Overview', icon: LayoutDashboard, count: 0 },
     { href: '/admin/listings', label: 'Listings', icon: ClipboardList, count: pendingListings },
     { href: '/admin/reports', label: 'Reports', icon: Flag, count: openReports },
+    { href: '/admin/messages', label: 'Messages', icon: MessageCircle, count: 0 },
     { href: '/admin/stats', label: 'Stats', icon: BarChart3, count: 0 },
     { href: '/admin/audit', label: 'Audit log', icon: ScrollText, count: 0 },
   ];

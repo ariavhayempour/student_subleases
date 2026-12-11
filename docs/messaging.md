@@ -45,9 +45,10 @@ screens).
 - **Who can start:** a signed-in, non-banned user who is not the listing's owner, on a listing
   that is public (`isPublicListing`) with no block in either direction, and (for non-admins) at
   the sender's home school, else `Forbidden` "This listing is at another school". Owners get
-  "You can't message yourself"; a banned sender gets "You can't reply to this conversation".
+  "You can't message yourself"; a banned sender gets "You can't reply to this conversation". A
+  user with a messaging restriction cannot start conversations either.
 - **Who can send:** only the two participants (anyone else gets 404, below), and only while the
-  composer state is `open`.
+  composer state is `open`. A user with a messaging restriction cannot send (see `restricted`).
 - **Body:** trimmed, 1 to 2,000 characters. Messages: "Write a message" and "Messages can be up
   to 2,000 characters". The textarea also has `maxLength` 2000. Enter sends, Shift+Enter adds a
   line (not while composing with an IME).
@@ -58,12 +59,21 @@ screens).
   - `open`: none of the below. The thread shows the composer.
   - `deleted_user`: the other participant's account was deleted. Shows "This account was
     deleted".
+  - `restricted`: the viewer's own messaging was restricted after reports from 3 people (see
+    "Auto-restrict" in `moderation.md`). Shows "Your messaging is paused while we review reports on
+    your account." with a "Think this is a mistake? Contact us" link (`PausedNotice`). If the other
+    participant is restricted, the viewer's composer stays open; the viewer just stops getting new
+    messages from them. On `/messages/new` a restricted user sees the normal composer and gets the
+    paused message on submit.
   - `you_blocked`: the viewer blocked the other user. Shows "You blocked this user" and Unblock.
   - `cannot_reply`: the other user blocked the viewer, or either is banned. Shows "You can't reply
     to this conversation".
 
-A deleted account is checked first, then `you_blocked`, then `cannot_reply`. The blocked user is
-never told they were blocked: they see the generic `cannot_reply` text.
+A deleted account is checked first, then `restricted`, then `you_blocked`, then `cannot_reply`. The
+blocked user is never told they were blocked: they see the generic `cannot_reply` text. The thread's
+block flag (header menu, composer-area Unblock) comes from `ThreadView.viewerBlocked`, not from the
+composer state, so a restricted user who blocked someone still gets Unblock. `startConversation`
+also checks the restriction before the transaction and again under the sender's lock.
 
 - **Rate limits** (counted from the database, rolling windows):
   - 10 messages per sender per minute across all conversations: "Slow down! You can send up to
@@ -142,6 +152,10 @@ Live delivery is a convenience on top of the database, which is the source of tr
 - **Event shape:** `RealtimeEvent`, which is
   `{ type: 'message', conversationId, message: { id, conversationId, senderId, body, createdAt } }`.
   It never carries the listing, the unit, or a display name.
+- **Link flag (not realtime):** after the commit, `sendMessage` and `startConversation` call
+  `flagColdLinkMessage` (`link-flags.ts`) inside `bestEffort`, after publishing. A cold message
+  with a website link files a system report; it never blocks, fails, or delays the send, and a
+  failure goes to Sentry (see "Link auto-flag" in `moderation.md`).
 - **Best-effort:** `publishMessage` runs after commit with `Promise.allSettled`; each failure goes
   to Sentry and nothing is rethrown, so a failed broadcast never fails a committed send.
 - **Subscribe (browser):** `MessagingProvider` (in the root layout, inside `ClerkProvider`) calls
@@ -252,6 +266,11 @@ Live delivery is a convenience on top of the database, which is the source of tr
 - **Realtime is best-effort** (see Realtime). A failed broadcast is reported to Sentry and never
   fails a send; without the publishable key the browser relies on refetch on focus.
 - **Messages cannot be edited or deleted** by users.
+- **A restricted user still reads their threads and receives messages;** only sending is paused. The
+  restriction outranks a block they set, so the composer shows the paused notice, with Unblock still
+  available.
+- **Links in a cold first message are delivered and flagged,** not held. Emails and phone numbers
+  are never flagged.
 - **"Message host" is not shown to the listing's owner** (or admins). Signed out, it is Clerk's
   `SignUpButton` in redirect mode, labeled "Sign in to message host" with a lock. For another
   school's student it is a disabled button with a lock; `startConversation` still refuses them.
