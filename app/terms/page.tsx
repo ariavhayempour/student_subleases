@@ -55,7 +55,7 @@ export default function TermsPage() {
         (such as sexual orientation, gender identity, marital status, or source of income). The one
         exception is a gender preference for a place where the renter will share a kitchen,
         bathroom, or living space with you, which the law allows; the listing form offers it only
-        then. We remove listings that break this rule.
+        then.
       </p>
 
       <h2>What is not allowed</h2>
