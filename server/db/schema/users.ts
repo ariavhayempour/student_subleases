@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, updatedAt } from './columns';
 import { userStatus } from './enums';
 import { schools } from './schools';
@@ -13,6 +13,8 @@ export const users = pgTable('users', {
   status: userStatus('status').notNull().default('active'),
   // Mirrors Clerk publicMetadata.role so search can pin admin listings; Clerk stays the authority.
   isAdmin: boolean('is_admin').notNull().default(false),
+  messagingRestrictedAt: timestamp('messaging_restricted_at', { withTimezone: true }),
+  messagingReviewedAt: timestamp('messaging_reviewed_at', { withTimezone: true }),
   updatedAt: updatedAt(),
   createdAt: createdAt(),
 }).enableRLS();

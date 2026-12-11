@@ -21,6 +21,7 @@ export const reportReason = pgEnum('report_reason', [
   'harassment',
   'other',
 ]);
+export const reportSource = pgEnum('report_source', ['user', 'system']);
 export const reportStatus = pgEnum('report_status', ['open', 'resolved']);
 export const adminAction = pgEnum('admin_action', [
   'approved_listing',
@@ -33,4 +34,6 @@ export const adminAction = pgEnum('admin_action', [
   'banned_user',
   'unbanned_user',
   'viewed_conversation',
+  'auto_restricted_user',
+  'lifted_restriction',
 ]);

@@ -11,6 +11,8 @@ export const ACTION_LABELS: Record<AdminAction, string> = {
   banned_user: 'Banned user',
   unbanned_user: 'Unbanned user',
   viewed_conversation: 'Viewed conversation',
+  auto_restricted_user: 'Auto-restricted messaging',
+  lifted_restriction: 'Lifted messaging restriction',
 };
 
 export function summarizeSnapshot(snapshot: Record<string, unknown> | null): string {

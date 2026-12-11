@@ -10,7 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt } from './columns';
-import { adminAction, reportReason, reportStatus, reportTargetType } from './enums';
+import { adminAction, reportReason, reportSource, reportStatus, reportTargetType } from './enums';
 import { users } from './users';
 
 export const reports = pgTable(
@@ -22,6 +22,7 @@ export const reports = pgTable(
     targetId: text('target_id').notNull(),
     reason: reportReason('reason').notNull(),
     details: text('details'),
+    source: reportSource('source').notNull().default('user'),
     status: reportStatus('status').notNull().default('open'),
     resolvedBy: text('resolved_by').references(() => users.id, { onDelete: 'set null' }),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),

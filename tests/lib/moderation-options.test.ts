@@ -21,6 +21,13 @@ describe('auditActorLabel', () => {
     expect(auditActorLabel({ adminName: null, action: 'auto_hid_listing' })).toBe('System');
   });
 
+  it('labels the system auto-restriction as System', () => {
+    expect(auditActorLabel({ adminName: null, action: 'auto_restricted_user' })).toBe('System');
+    expect(auditActorLabel({ adminName: null, action: 'lifted_restriction' })).toBe(
+      'Deleted admin',
+    );
+  });
+
   it('labels any other row without an admin as Deleted admin', () => {
     expect(auditActorLabel({ adminName: null, action: 'approved_listing' })).toBe('Deleted admin');
     expect(auditActorLabel({ adminName: null, action: 'banned_user' })).toBe('Deleted admin');
