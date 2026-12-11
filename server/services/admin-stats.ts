@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { statsRangeSchema } from '@/lib/validation/moderation';
+import { sql, type SQL } from 'drizzle-orm';
+import { statsAllTimeSchema, statsRangeSchema } from '@/lib/validation/moderation';
 import { db } from '@/server/db/client';
 import { requireAdmin, type Actor } from './actor';
 import { parseInput } from './errors';
@@ -26,21 +26,28 @@ type StatsRow = {
   listings_taken: number;
 };
 
-// Dates are compared in each school's timezone; audit target_id is text, so compare as text.
+// Input is `{ from, to }` or `{ allTime: true }`; dates compare in each school's timezone.
 export async function getTrialStats(actor: Actor, input: unknown): Promise<SchoolStats[]> {
   requireAdmin(actor);
-  const { from, to } = parseInput(statsRangeSchema, input);
+  const range = statsAllTimeSchema.safeParse(input).success
+    ? null
+    : parseInput(statsRangeSchema, input);
+  const inRange = (column: string): SQL =>
+    range
+      ? sql`(${sql.raw(column)} at time zone s.timezone)::date between ${range.from}::date and ${range.to}::date`
+      : sql`true`;
   const rows = await db().execute<StatsRow>(sql`
     with posted as (
       select l.id, l.school_id,
         exists (
           select 1 from admin_audit_log a
+          -- audit target_id is text, so compare as text
           where a.action = 'approved_listing' and a.target_type = 'listing' and a.target_id = l.id::text
         ) as approved,
         exists (select 1 from conversations c where c.listing_id = l.id) as has_conversation
       from listings l
       join schools s on s.id = l.school_id
-      where (l.created_at at time zone s.timezone)::date between ${from}::date and ${to}::date
+      where ${inRange('l.created_at')}
     ),
     replies as (
       select l.school_id,
@@ -56,7 +63,7 @@ export async function getTrialStats(actor: Actor, input: unknown): Promise<Schoo
         select min(m.created_at) as first_at from messages m where m.conversation_id = c.id
       ) f
       where c.host_id is not null
-        and (c.created_at at time zone s.timezone)::date between ${from}::date and ${to}::date
+        and ${inRange('c.created_at')}
     )
     select
       s.slug as school_slug,
@@ -72,7 +79,7 @@ export async function getTrialStats(actor: Actor, input: unknown): Promise<Schoo
         as median_first_reply_seconds,
       (select count(*) from listings l
         where l.school_id = s.id and l.taken_at is not null
-          and (l.taken_at at time zone s.timezone)::date between ${from}::date and ${to}::date)::int
+          and ${inRange('l.taken_at')})::int
         as listings_taken
     from schools s
     where s.is_active
