@@ -64,6 +64,12 @@ partial unique index `reports_open_unique` (reporter, target type, target id, wh
 duplicates. Report and audit `target_id` is text, so joins to uuid ids compare as text. Their user
 references are `ON DELETE SET NULL`, so deleting an account keeps the rows.
 
+The auto-moderation migration `0019_free_proemial_gods.sql` is expand-only: enum `report_source`
+(`user`, `system`) and `reports.source` (not null, default `user`; system rows are link auto-flags
+with a null `reporter_id`), two new `admin_action` values (`auto_restricted_user`,
+`lifted_restriction`), and nullable `users.messaging_restricted_at` and `users.messaging_reviewed_at`
+(the restriction time and the auto-restrict count start). See `moderation.md`.
+
 ## Listing photo positions
 
 `listing_photos` has a unique index `listing_photos_listing_position` (`listing_id`, `position`),

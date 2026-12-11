@@ -74,7 +74,8 @@ WHERE`); otherwise no row comes back and it throws `RateLimited(rule.message)`. 
 - E2E global setup truncates the table so local reruns don't trip the hour limits.
 
 The older limits (messages, conversations, listings, reports) count existing rows instead, under
-advisory locks; see their docs.
+advisory locks; see their docs. Reports from 3 distinct people also pause a user's messaging
+entirely (auto-restrict, see `moderation.md`).
 
 ## Outside the app
 

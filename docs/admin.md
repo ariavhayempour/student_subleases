@@ -30,17 +30,17 @@ reporting and blocking are in `moderation.md`. Admin pages are desktop-only (`mi
 
 ## Pages
 
-| Route                       | What it shows                                                    |
-| --------------------------- | ---------------------------------------------------------------- |
-| `/admin`                    | Pending-listing and open-report counts, the 10 latest audit rows |
-| `/admin/listings`           | Tabs Pending, Approved, Hidden, Rejected (`?tab=`), `?school=`   |
-| `/admin/listings/[id]`      | Preview, owner, review actions, reports on it, history           |
-| `/admin/reports`            | Report queue; filters status (Open default), school, reason      |
-| `/admin/reports/[id]`       | Report, resolution, the reported target, Resolve form when open  |
-| `/admin/users/[id]`         | Status, Ban/Unban, listings, conversations, reports, history     |
-| `/admin/conversations/[id]` | Read-only thread, "Admin view: read-only. This view is logged."  |
-| `/admin/stats`              | Trial stats per active school (`?from=&to=`)                     |
-| `/admin/audit`              | The latest 200 audit rows                                        |
+| Route                       | What it shows                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `/admin`                    | Pending-listing and open-report counts, the 10 latest audit rows               |
+| `/admin/listings`           | Tabs Pending, Approved, Hidden, Rejected (`?tab=`), `?school=`                 |
+| `/admin/listings/[id]`      | Preview, owner, review actions, reports on it, history                         |
+| `/admin/reports`            | Report queue; filters status (Open default), school, reason                    |
+| `/admin/reports/[id]`       | Report, resolution, the reported target, Resolve form when open                |
+| `/admin/users/[id]`         | Status, Ban/Unban, Lift restriction, listings, conversations, reports, history |
+| `/admin/conversations/[id]` | Read-only thread, "Admin view: read-only. This view is logged."                |
+| `/admin/stats`              | Trial stats per active school (`?from=&to=`)                                   |
+| `/admin/audit`              | The latest 200 audit rows                                                      |
 
 - Listing rows flag "Auto-hidden", "Far from campus: N.N km" (beyond the school's
   `warn_radius_km`), and "N open report(s)". The Pending tab is oldest first ("Submitted"); the
@@ -135,6 +135,18 @@ Any other starting state gives `Conflict`, "This listing's review status changed
 - A banned user has no public listings (the owner must be active), cannot send messages, and
   appears to the other side as "You can't reply to this conversation" (see `messaging.md`).
 
+## Messaging restriction
+
+- A user restricted by auto-restrict (see `moderation.md`) shows a "Messaging restricted" badge on
+  `/admin/users/[id]`, with "Restricted automatically <time> after reports from 3 people".
+- **Lift restriction** (`RestrictionControls`, shown only while restricted, and hidden for yourself
+  and for admins like Ban): browser `confirm()` "Lift the messaging restriction on {name}? Reports
+  filed before now will no longer count." `liftRestriction` (`admin-users.ts`) locks the user row
+  `for no key update`, and in one transaction clears `messaging_restricted_at`, sets
+  `messaging_reviewed_at = now()` (the new count start), and writes a `lifted_restriction` audit row.
+  Lifting an unrestricted user does nothing. The action revalidates the `/admin` layout.
+- There is no admin button to restrict a user; ban is the manual tool.
+
 ## Reports queue
 
 - `/admin/reports` lists up to 100 reports, newest first. Each row's school is the target's school:
@@ -148,6 +160,9 @@ Any other starting state gives `Conflict`, "This listing's review status changed
 - A message report shows the thread inside the report (this counts as a view, see Audit log). If
   the reported message is older than the 1,000-message window, it is shown separately above the
   thread.
+- **System reports:** a link auto-flag has no reporter. The queue and user-page report lists show
+  "Auto-flag" in the reporter column, and the report page reads "Flagged automatically: a cold
+  message with a link". Resolving it works like any report (a note, no action on the target).
 - Other open reports on the same target are noted ("N other open reports on this target").
 
 ## Audit log
@@ -159,11 +174,13 @@ Any other starting state gives `Conflict`, "This listing's review status changed
   `auto_hid_listing` Auto-hid listing (no admin; written by `createReport`), `unhid_listing` Unhid
   listing, `deleted_listing` Deleted listing, `resolved_report` Resolved report (snapshot: note),
   `banned_user` Banned user, `unbanned_user` Unbanned user, `viewed_conversation` Viewed
-  conversation.
+  conversation, `auto_restricted_user` Auto-restricted messaging (no admin; written by
+  `createReport`), `lifted_restriction` Lifted messaging restriction.
 - **Actor labels** (`auditActorLabel` in `lib/moderation-options.ts`), used by the audit table and
   the listing and user history lists: the admin's name when the admin still exists; "System" for
-  an `auto_hid_listing` row, the only action written without an admin; "Deleted admin" for any
-  other row whose `admin_id` is null, because that admin's account was deleted.
+  an `auto_hid_listing` or `auto_restricted_user` row, the only actions written without an admin;
+  "Deleted admin" for any other row whose `admin_id` is null, because that admin's account was
+  deleted.
 - **Every render of an admin conversation writes a `viewed_conversation` row**, inside the same
   transaction as the read (`loadAdminConversation`). A report page that shows a message inside its
   conversation counts. So admin links to reports, users, conversations, and the admin nav use
@@ -232,15 +249,17 @@ as approved.
 - **Auto-hide applies only to `approved` listings,** counts distinct non-null reporters, and is
   confirmed by Hide on the hidden listing (see `moderation.md`).
 - **Resolved reports still count toward the 3 distinct reporters;** only a review resets the count.
+- **Auto-restrict counts reports on a user or their messages,** from distinct non-null reporters;
+  link auto-flags never count. Lifting resets its count (see `moderation.md`).
 - **The stale token is text, not a `Date`** (see Stale checks).
 - **Review state is checked before the version,** so a racing second admin gets the status message.
 - **`reviewed_at` uses the database clock** (`now()`), matching the report and audit timestamps the
   auto-hide count compares against.
-- **Admin E2E covers five paths:** approve, reject and resubmit, a renter's report resolved by
-  the admin, ban then unban of a throwaway Clerk user, and the admin's school switcher (students
-  stay on their home school). Conversation pages are covered by
-  service tests and review, not browser tests. Listings are seeded by SQL; approval goes through
-  the admin UI (see `testing.md`).
+- **Admin E2E covers six paths:** approve, reject and resubmit, a renter's report resolved by
+  the admin, ban then unban of a throwaway Clerk user, an admin lifting a messaging restriction,
+  and the admin's school switcher (students stay on their home school). Conversation pages are
+  covered by service tests and review, not browser tests. Listings are seeded by SQL; approval
+  goes through the admin UI (see `testing.md`).
 - **Trial stats are computed on request** from stored data; there is no cache.
 
 ## Known issues
