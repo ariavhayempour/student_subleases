@@ -22,6 +22,7 @@ import { schoolBrand } from '@/server/services/schools';
 import { searchListings, searchMapPins } from '@/server/services/search';
 import { getOnboardingState } from '@/server/services/users';
 import { ActiveFilters } from './_components/active-filters';
+import { BrowseFilterBar } from './_components/browse-filter-bar';
 import { BrowseFilters } from './_components/browse-filters';
 import { BrowseView } from './_components/browse-view';
 import { SchoolSwitcher } from './_components/school-switcher';
@@ -107,7 +108,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
         school={brand}
       />
       <BoardWork bare>
-        <div className="z-20 border-b border-line bg-white md:sticky md:top-0">
+        <BrowseFilterBar>
           <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
             {switchable && (
               <div className="mb-3 flex justify-end">
@@ -116,7 +117,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
             )}
             <BrowseFilters key={query} schoolSlug={school.slug} filters={filters} />
           </div>
-        </div>
+        </BrowseFilterBar>
         <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-12 sm:px-6 sm:pt-6 lg:px-8">
           <ActiveFilters schoolSlug={school.slug} filters={filters} />
           <p
