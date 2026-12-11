@@ -452,3 +452,22 @@
     scale: 1;
   }
 }
+
+/* Unlayered on purpose: Mapbox's own popup CSS is unlayered and would beat any layered utility. */
+.listing-popup .mapboxgl-popup-close-button {
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: rgb(255 255 255 / 0.9);
+  color: var(--color-ink);
+  font-size: 18px;
+  line-height: 1;
+}
+.listing-popup .mapboxgl-popup-close-button:hover {
+  background-color: var(--color-surface-2);
+}

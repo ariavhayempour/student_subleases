@@ -46,7 +46,7 @@ Signed-in non-admins are redirected to their home school's browse page. Admins g
   cards come back but the scroll position may not. Blocked storage means no restore.
 - **Map** (`browse-map-view.tsx`): Mapbox GeoJSON source clustering; pins for all matching
   results (not only loaded cards); hovering a card, or focusing its link with the keyboard,
-  highlights its pin unless the pin is inside a cluster. Listings at the same point (rounded to
+  highlights its pin, or the cluster holding it (clusters aggregate their listings' `ids`). Listings at the same point (rounded to
   5 decimals, about a meter; `lib/pin-stacks.ts`) share one feature and draw as a count circle
   styled like a cluster instead of overlapping rent pills; cluster counts sum listings, not
   points. Clicking a rent pill opens a mini-card (cover, rent, title); clicking a count circle

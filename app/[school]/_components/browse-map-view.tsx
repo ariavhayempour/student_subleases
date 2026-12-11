@@ -125,7 +125,14 @@ const PIN_LAYOUT: NonNullable<SymbolLayerSpecification['layout']> = {
 };
 
 // Clusters sum listing counts so a building with several listings counts each one.
-const CLUSTER_PROPERTIES = { count: ['+', ['get', 'count']] };
+// Clusters also gather their listing ids so a hovered card can light the cluster holding it.
+const CLUSTER_PROPERTIES = {
+  count: ['+', ['get', 'count']],
+  ids: [
+    ['concat', ['accumulated'], ',', ['get', 'ids']],
+    ['get', 'ids'],
+  ],
+};
 const IS_CLUSTER: FilterSpecification = ['has', 'point_count'];
 const IS_SINGLE: FilterSpecification = ['all', ['!', IS_CLUSTER], ['==', ['get', 'count'], 1]];
 const IS_STACK: FilterSpecification = ['all', ['!', IS_CLUSTER], ['>', ['get', 'count'], 1]];
@@ -265,9 +272,9 @@ export default function BrowseMapView({
 
   const dim = hoveredId ? 0.35 : 1;
   // Ids are comma-free UUIDs, so a substring hit is an exact id match; '|' matches none.
-  const hoveredStack: FilterSpecification = [
+  const hoveredGroup: FilterSpecification = [
     'all',
-    IS_STACK,
+    ['any', IS_CLUSTER, IS_STACK],
     ['in', hoveredId ?? '|', ['get', 'ids']],
   ];
 
@@ -344,15 +351,15 @@ export default function BrowseMapView({
               paint={{ 'text-color': colors.onPin, 'text-opacity': dim }}
             />
             <Layer
-              id="stack-hovered"
+              id="group-hovered"
               type="circle"
-              filter={hoveredStack}
+              filter={hoveredGroup}
               paint={countCircle(colors.hot, 1)}
             />
             <Layer
-              id="stack-hovered-count"
+              id="group-hovered-count"
               type="symbol"
-              filter={hoveredStack}
+              filter={hoveredGroup}
               layout={{ ...COUNT_LAYOUT, 'text-size': 14 }}
               paint={{ 'text-color': colors.onHot }}
             />
@@ -383,6 +390,7 @@ export default function BrowseMapView({
             onClose={() => setSelection(null)}
             closeOnClick={false}
             maxWidth="240px"
+            className="listing-popup"
           >
             {selected.length === 1 ? (
               <Link
