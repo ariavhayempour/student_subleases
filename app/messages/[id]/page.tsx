@@ -12,7 +12,7 @@ export default async function ThreadPage({ params }: PageProps<'/messages/[id]'>
       <ThreadHeader
         listing={thread.listing}
         otherUser={thread.otherUser}
-        blocked={thread.composer === 'you_blocked'}
+        blocked={thread.viewerBlocked}
         conversationId={thread.id}
         unitSharing={thread.unitSharing}
       />

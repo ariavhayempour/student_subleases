@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db/client';
 import { blocks, conversations, listings, messages, users } from '@/server/db/schema';
+import { MESSAGING_PAUSED } from '@/lib/messaging-options';
 import { publishToUser } from '@/server/realtime/publish';
 import { ANONYMOUS } from '@/server/services/actor';
 import { Forbidden, NotFound, RateLimited, ValidationError } from '@/server/services/errors';
@@ -435,5 +436,89 @@ describe('composerStateFor', () => {
       await db().update(users).set({ status: 'banned' }).where(eq(users.id, other.id));
       expect(await composerStateFor(me.id, other.id)).toBe('cannot_reply');
       expect(await composerStateFor(me.id, null)).toBe('deleted_user');
+    }));
+});
+
+describe('messaging restriction', () => {
+  const restrict = (userId: string) =>
+    db().update(users).set({ messagingRestrictedAt: new Date() }).where(eq(users.id, userId));
+
+  it('refuses a restricted sender on reply', () =>
+    withRollback(async () => {
+      const { renter, conversation } = await setup();
+      await restrict(renter.id);
+      const attempt = sendMessage(actorFor(renter.id), {
+        conversationId: conversation.id,
+        body: 'hello',
+      });
+      await expect(attempt).rejects.toBeInstanceOf(Forbidden);
+      await expect(attempt).rejects.toThrow(MESSAGING_PAUSED);
+      expect(
+        await db().select().from(messages).where(eq(messages.conversationId, conversation.id)),
+      ).toHaveLength(0);
+    }));
+
+  it('refuses a restricted sender starting a conversation', () =>
+    withRollback(async () => {
+      const { listing } = await liveListing();
+      const renter = await createUser();
+      await restrict(renter.id);
+      await expect(
+        startConversation(actorFor(renter.id), { listingId: listing.id, body: 'hi' }),
+      ).rejects.toThrow(MESSAGING_PAUSED);
+      expect(
+        await db().select().from(conversations).where(eq(conversations.listingId, listing.id)),
+      ).toHaveLength(0);
+    }));
+
+  it('restricts after the pre-check', () =>
+    withRollback(async () => {
+      const { renter, conversation } = await setup();
+      afterLock.hook = async () => {
+        await restrict(renter.id);
+      };
+      try {
+        await expect(
+          sendMessage(actorFor(renter.id), { conversationId: conversation.id, body: 'hello' }),
+        ).rejects.toThrow(MESSAGING_PAUSED);
+      } finally {
+        afterLock.hook = null;
+      }
+      expect(
+        await db().select().from(messages).where(eq(messages.conversationId, conversation.id)),
+      ).toHaveLength(0);
+    }));
+
+  it('shows restricted only to the restricted user', () =>
+    withRollback(async () => {
+      const restricted = await createUser();
+      const other = await createUser();
+      await restrict(restricted.id);
+      expect(await composerStateFor(restricted.id, other.id)).toBe('restricted');
+      expect(await composerStateFor(other.id, restricted.id)).toBe('open');
+    }));
+
+  it('lets others message a restricted user', () =>
+    withRollback(async () => {
+      const { owner, renter, conversation } = await setup();
+      await restrict(renter.id);
+      await expect(
+        sendMessage(actorFor(owner.id), { conversationId: conversation.id, body: 'hi' }),
+      ).resolves.toBeDefined();
+      const { listing } = await liveListing();
+      const third = await createUser();
+      await restrict(listing.ownerId);
+      await expect(
+        startConversation(actorFor(third.id), { listingId: listing.id, body: 'hi' }),
+      ).resolves.toBeDefined();
+    }));
+
+  it('a restricted user who blocked someone sees restricted', () =>
+    withRollback(async () => {
+      const me = await createUser();
+      const other = await createUser();
+      await restrict(me.id);
+      await db().insert(blocks).values({ blockerId: me.id, blockedId: other.id });
+      expect(await composerStateFor(me.id, other.id)).toBe('restricted');
     }));
 });

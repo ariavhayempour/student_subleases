@@ -1,9 +1,9 @@
 import { setupClerkTestingToken } from '@clerk/testing/playwright';
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { SAFETY_NOTICE } from '../lib/messaging-options';
+import { MESSAGING_PAUSED, SAFETY_NOTICE } from '../lib/messaging-options';
 import { removeBrowseHost, seedBrowseListings } from './helpers/browse';
 import { approveListing, prepareHost, removeListings, seedListing } from './helpers/listings';
-import { resetMessaging } from './helpers/messaging';
+import { resetMessaging, setMessagingRestricted } from './helpers/messaging';
 import { secondUserEmail, signInTestUser, testUserEmail } from './helpers/sign-in';
 
 const RENTER_MESSAGE = '<b>bold?</b> Is this still available?';
@@ -183,4 +183,48 @@ test('a renter messages a host, they reply live, and the host blocks the renter'
   await expect(hostPage.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await renterPage.reload();
   await expect(renterPage.getByRole('textbox', { name: 'Message' })).toBeVisible();
+});
+
+test('a restricted user sees that their messaging is paused', async ({ browser }) => {
+  test.skip((!testUserEmail || !secondUserEmail) && !process.env.CI, 'E2E Clerk users not set');
+  test.setTimeout(90_000);
+  expect(testUserEmail, 'E2E_CLERK_USER_EMAIL must be set in CI').not.toBe('');
+  expect(secondUserEmail, 'E2E_CLERK_USER2_EMAIL must be set in CI').not.toBe('');
+
+  const hostContext = await browser.newContext();
+  const renterContext = await browser.newContext();
+  contexts = [hostContext, renterContext];
+  const hostPage = await hostContext.newPage();
+  const renterPage = await renterContext.newPage();
+  await setupClerkTestingToken({ page: hostPage });
+  await setupClerkTestingToken({ page: renterPage });
+  hostId = await signInTestUser(hostPage, testUserEmail);
+  renterId = await signInTestUser(renterPage, secondUserEmail);
+  await hostPage.goto('/');
+  await renterPage.goto('/');
+  await prepareHost(hostId, 'uw-madison');
+  await prepareHost(renterId, 'uw-madison');
+  await resetMessaging([hostId, renterId]);
+  await removeListings(hostId);
+  const listingId = await seedListing(hostId, 'uw-madison', 'Zebracorn paused-messaging studio');
+  await approveListing(listingId);
+
+  try {
+    await renterPage.goto(`/messages/new?listing=${listingId}`);
+    await renterPage.getByRole('textbox', { name: 'Message' }).fill('Is this still available?');
+    await renterPage.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(renterPage).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+    await expect(renterPage.getByRole('textbox', { name: 'Message' })).toBeVisible();
+
+    await setMessagingRestricted(renterId, true);
+    await renterPage.reload();
+    await expect(renterPage.getByText(MESSAGING_PAUSED)).toBeVisible();
+    await expect(renterPage.getByRole('link', { name: 'Contact us' })).toHaveAttribute(
+      'href',
+      '/contact',
+    );
+    await expect(renterPage.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
+  } finally {
+    await setMessagingRestricted(renterId, false);
+  }
 });

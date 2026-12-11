@@ -59,6 +59,7 @@ export type ThreadView = {
   otherUser: Participant | null;
   unitSharing: { shared: boolean } | null; // set only for the host when sharing is possible
   composer: ComposerState;
+  viewerBlocked: boolean; // independent of composer, which a restriction can outrank
   messages: MessageView[]; // oldest first
   hasEarlier: boolean;
 };
@@ -271,6 +272,7 @@ export async function getThread(actor: Actor, conversationId: string): Promise<T
         : null,
     composer:
       other && block ? await composerStateWithBlock(user.userId, other.id, block) : 'deleted_user',
+    viewerBlocked: block?.viewerBlocked ?? false,
     ...page,
   };
 }
