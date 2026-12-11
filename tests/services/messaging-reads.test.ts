@@ -333,7 +333,7 @@ describe('getConversationStart', () => {
     withRollback(async () => {
       const { owner, listing } = await liveListing();
       await db().update(listings).set({ unit: '4B' }).where(eq(listings.id, listing.id));
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       const actor = actorFor(renter.id);
       const before = await getConversationStart(actor, listing.id);
       expect(before).toEqual({

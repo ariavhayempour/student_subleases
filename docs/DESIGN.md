@@ -256,7 +256,7 @@ A warm, physical palette of cork, aluminum, and paper, with one per-school color
 - **Status** (`ok`, `warn`, `bad`, each with a `-bg`): status tags and notices; `bad` is the destructive color.
 
 ### Named Rules
-**The Tape Carries the School Rule.** School color appears on printed packing tape (the landing tape, the school-page tape band, flat strips on school cards) and on interactive state: primary buttons, active states, the avatar, sent messages, term bars. The cork, the paper, the pins, and the aluminum header never take school color.
+**The Tape Carries the School Rule.** School color appears on printed packing tape (the landing tape, the school-page tape band, the auth board's strips, flat strips on school cards) and on interactive state: primary buttons, active states, the avatar, sent messages, term bars. The cork, the paper, the pins, and the aluminum header never take school color.
 
 **The Warm Ink Rule.** Every neutral is warm-shifted to sit with cork and paper. New grays come from the ink and line families, not from a cool gray scale.
 
@@ -359,6 +359,9 @@ The top of every working page: a cork strip holding the page title on a pinned p
 
 ### School Tape (signature)
 On the landing, full-bleed packing tape made of one segment per school (school primary fill, secondary name, on-primary city), angled about -1.4deg. It unrolls on load, then drifts at 100px per second, holding still under hover, focus, or touch; under reduced motion it is a static, wrapping row.
+
+### Taped Auth Board
+`/sign-in` and `/sign-up` share a split screen: cork on the left, the form on white on the right (equal columns from `lg`; below that only the form). On the cork, one strip of printed packing tape per active school (school primary fill, secondary name, on-primary city) runs across at a slight alternating angle, off both edges; the centered flyer is pinned over them. The strips unroll in turn, then the flyer pins on; under reduced motion the board appears settled. The strips are decoration, never links.
 
 ### Term Timeline and Term Chart
 A twelve-month axis of three four-month blocks. Tiles show a 6px compact bar; the detail page shows a 32px bar with month labels. On the landing's term chart, the host's months are a solid Term Green bar and the guest's are hatched Term Green stripes; the bars grow in and a Term Green "Same months" mark stamps on after them.

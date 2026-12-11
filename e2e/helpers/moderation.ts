@@ -23,7 +23,12 @@ const envRunId = process.env.E2E_RUN_ID ?? '';
 // Global setup shares one id with every worker; the fallback only covers a run without it.
 const RUN_ID = /^[0-9a-f]{8}$/.test(envRunId) ? envRunId : randomBytes(4).toString('hex');
 
-const THROWAWAY_EMAIL = /^e2e-throwaway-([0-9a-f]{8})-[0-9a-f]{12}\+clerk_test@example\.com$/;
+const THROWAWAY_EMAIL = /^e2e-([a-z]+)-([0-9a-f]{8})-[0-9a-f]{12}\+clerk_test@[a-z0-9.-]+$/;
+
+// A +clerk_test address that the throwaway guard and sweep recognise as this run's.
+export function throwawayEmail(kind: string, domain = 'example.com'): string {
+  return `e2e-${kind}-${RUN_ID}-${randomBytes(6).toString('hex')}+clerk_test@${domain}`;
+}
 
 // Plain fetch: @clerk/nextjs/server does not load under Playwright's module resolver.
 async function clerkApi<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -51,10 +56,12 @@ export function getClerkUser(id: string): Promise<ClerkUser> {
 }
 
 // Creates a real Clerk user (the admin page reads it) plus its users mirror row.
-export async function createThrowawayUser(): Promise<{ id: string; displayName: string }> {
-  const tag = randomBytes(6).toString('hex');
+export async function createThrowawayUser(
+  opts: { email?: string; homeSchool?: string | null; exempt?: boolean } = {},
+): Promise<{ id: string; displayName: string }> {
+  const { email = throwawayEmail('throwaway'), homeSchool = 'uw-madison', exempt = true } = opts;
   const clerkUser = await clerkApi<ClerkUser>('POST', '/users', {
-    email_address: [`e2e-throwaway-${RUN_ID}-${tag}+clerk_test@example.com`],
+    email_address: [email],
     first_name: FIRST_NAME,
     last_name: LAST_NAME,
     password: randomBytes(24).toString('base64url'),
@@ -66,10 +73,12 @@ export async function createThrowawayUser(): Promise<{ id: string; displayName: 
   const sql = connect();
   try {
     await sql`
-      insert into users (id, first_name, last_name, display_name, home_school_id, status)
+      insert into users (
+        id, first_name, last_name, display_name, home_school_id, status, school_email_exempt
+      )
       values (
         ${clerkUser.id}, ${FIRST_NAME}, ${LAST_NAME}, ${displayName},
-        (select id from schools where slug = 'uw-madison'), 'active'
+        (select id from schools where slug = ${homeSchool}), 'active', ${exempt}
       )
       on conflict (id) do nothing`;
   } catch (error) {
@@ -81,11 +90,13 @@ export async function createThrowawayUser(): Promise<{ id: string; displayName: 
   return { id: clerkUser.id, displayName };
 }
 
-// The run id of a user this helper created (generated email plus private marker), else null.
+// Run id of a throwaway (generated email; private marker too unless from sign-up), else null.
 function throwawayRunId(user: ClerkUser): string | null {
   const primary = user.email_addresses.find((e) => e.id === user.primary_email_address_id);
   const match = THROWAWAY_EMAIL.exec(primary?.email_address ?? '');
-  return match && user.private_metadata.e2eThrowaway === true ? match[1] : null;
+  if (!match) return null;
+  // Accounts made through the sign-up form carry no private marker, only the generated address.
+  return match[1] === 'signup' || user.private_metadata.e2eThrowaway === true ? match[2] : null;
 }
 
 async function deleteClerkThrowaway(id: string): Promise<void> {
@@ -130,6 +141,17 @@ export async function deleteThrowawayUser(id: string): Promise<void> {
   await removeUserRows([id]);
 }
 
+// Deletes Clerk users (and their rows) registered under a generated address, found by email not id.
+export async function deleteThrowawaysByEmail(emails: string[]): Promise<void> {
+  for (const email of emails) {
+    const users = await clerkApi<ClerkUser[]>(
+      'GET',
+      `/users?email_address=${encodeURIComponent(email)}`,
+    );
+    for (const user of users) await deleteThrowawayUser(user.id);
+  }
+}
+
 // Deletes this run's throwaways and any older than an hour, so concurrent runs keep theirs.
 export async function sweepThrowawayUsers(): Promise<void> {
   let users: ClerkUser[];
@@ -137,7 +159,7 @@ export async function sweepThrowawayUsers(): Promise<void> {
     // Oldest first so stale users fill the page; Clerk's query is fuzzy, so results are re-checked.
     users = await clerkApi<ClerkUser[]>(
       'GET',
-      '/users?query=e2e-throwaway-&order_by=%2Bcreated_at&limit=100',
+      '/users?query=e2e-&order_by=%2Bcreated_at&limit=100',
     );
   } catch (error) {
     console.warn('Throwaway sweep could not list Clerk users; skipping it.', error);

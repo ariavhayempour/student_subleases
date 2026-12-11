@@ -1,11 +1,14 @@
-import { and, eq } from 'drizzle-orm';
+import * as Sentry from '@sentry/nextjs';
+import { and, eq, exists, isNull, not, or } from 'drizzle-orm';
 import { db, type DbExecutor } from '@/server/db/client';
 import { listingPhotos, listings, schools, users } from '@/server/db/schema';
 import { formatDisplayName } from '@/lib/display-name';
-import { onboardingSchema } from '@/lib/validation/onboarding';
+import { onboardingSchema, schoolEmailOnboardingSchema } from '@/lib/validation/onboarding';
 import { requireUser, type Actor, type UserActor } from './actor';
 import { bestEffort } from './best-effort';
-import { parseInput, ValidationError } from './errors';
+import { Conflict, Forbidden, parseInput, ValidationError } from './errors';
+import { hasPgCode } from './pg-errors';
+import { findVerifiedSchoolEmail, recordSchoolEmailClaim } from './school-email';
 import { consume, RATE_LIMITS } from './rate-limit';
 import { deleteProcessedPhotos } from './photos';
 
@@ -70,14 +73,17 @@ export async function syncAdminFlag(userId: string, isAdmin: boolean): Promise<v
   await db().update(users).set({ isAdmin, updatedAt: new Date() }).where(eq(users.id, userId));
 }
 
+export type OnboardingMode = 'picker' | 'school-email';
+
 export async function getOnboardingState(
   actor: UserActor,
-): Promise<{ needsOnboarding: boolean; homeSchoolSlug: string | null }> {
+): Promise<{ needsOnboarding: boolean; homeSchoolSlug: string | null; mode: OnboardingMode }> {
   const [row] = await db()
     .select({
       homeSchoolId: users.homeSchoolId,
       schoolSlug: schools.slug,
       schoolActive: schools.isActive,
+      exempt: users.schoolEmailExempt,
     })
     .from(users)
     .leftJoin(schools, eq(schools.id, users.homeSchoolId))
@@ -85,7 +91,16 @@ export async function getOnboardingState(
   return {
     needsOnboarding: !row?.homeSchoolId,
     homeSchoolSlug: row?.schoolActive ? (row.schoolSlug ?? null) : null,
+    mode: row?.exempt || actor.isAdmin ? 'picker' : 'school-email',
   };
+}
+
+export async function getSchoolEmail(actor: UserActor): Promise<string | null> {
+  const [row] = await db()
+    .select({ schoolEmail: users.schoolEmail })
+    .from(users)
+    .where(eq(users.id, actor.userId));
+  return row?.schoolEmail ?? null;
 }
 
 export async function completeOnboarding(
@@ -93,6 +108,18 @@ export async function completeOnboarding(
   input: unknown,
 ): Promise<{ schoolSlug: string }> {
   const user = requireUser(actor);
+  const [account] = await db()
+    .select({ exempt: users.schoolEmailExempt })
+    .from(users)
+    .where(eq(users.id, user.userId));
+  if (account?.exempt || user.isAdmin) return completeWithPicker(user, input);
+  return completeWithSchoolEmail(user, input);
+}
+
+async function completeWithPicker(
+  user: UserActor,
+  input: unknown,
+): Promise<{ schoolSlug: string }> {
   const data = parseInput(onboardingSchema, input);
   await consume(RATE_LIMITS.onboarding, user.userId);
   const [school] = await db()
@@ -105,4 +132,69 @@ export async function completeOnboarding(
     .set({ homeSchoolId: school.id, updatedAt: new Date() })
     .where(eq(users.id, user.userId));
   return { schoolSlug: school.slug };
+}
+
+async function activeHomeSlug(userId: string): Promise<string | null> {
+  const [row] = await db()
+    .select({ slug: schools.slug })
+    .from(users)
+    .innerJoin(schools, eq(schools.id, users.homeSchoolId))
+    .where(and(eq(users.id, userId), eq(schools.isActive, true)));
+  return row?.slug ?? null;
+}
+
+async function completeWithSchoolEmail(
+  user: UserActor,
+  input: unknown,
+): Promise<{ schoolSlug: string }> {
+  if (input && typeof input === 'object' && 'homeSchoolId' in input) throw new Forbidden();
+  parseInput(schoolEmailOnboardingSchema, input);
+  await consume(RATE_LIMITS.onboarding, user.userId);
+
+  const existing = await activeHomeSlug(user.userId);
+  if (existing) return { schoolSlug: existing };
+
+  let match;
+  try {
+    match = await findVerifiedSchoolEmail(user.userId);
+  } catch (error) {
+    Sentry.captureException(error);
+    throw new Conflict('Something went wrong. Try again.');
+  }
+  if (!match) throw new Forbidden('This account needs a school email');
+
+  try {
+    await db().transaction(async (tx) => {
+      const updated = await tx
+        .update(users)
+        .set({
+          homeSchoolId: match.schoolId,
+          schoolEmail: match.email,
+          schoolEmailKey: match.key,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(users.id, user.userId),
+            or(
+              isNull(users.homeSchoolId),
+              exists(
+                tx
+                  .select({ id: schools.id })
+                  .from(schools)
+                  .where(and(eq(schools.id, users.homeSchoolId), not(schools.isActive))),
+              ),
+            ),
+          ),
+        )
+        .returning({ id: users.id });
+      if (updated.length > 0) await recordSchoolEmailClaim(tx, user.userId, match.key);
+    });
+  } catch (error) {
+    if (hasPgCode(error, '23505')) {
+      throw new Conflict('That school email is already on another account.');
+    }
+    throw error;
+  }
+  return { schoolSlug: (await activeHomeSlug(user.userId)) ?? match.schoolSlug };
 }

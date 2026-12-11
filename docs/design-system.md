@@ -34,7 +34,8 @@ focus rings inside school-colored regions), `highlight` (NEW tags; Wisconsin use
 (selected rows), `link`, and an `on*` text color for each fill. Every `on*` pairing must pass WCAG
 AA; check new schools before adding them. No logos, seals, or mascots, only colors.
 
-Adding a school = one custom migration with the `INSERT` plus its branding values.
+Adding a school = one custom migration with the `INSERT` plus its branding values and its
+`school_email_domains` rows (see `database.md`).
 
 ## Which school a page wears
 
@@ -96,9 +97,21 @@ axes) for display, headings, prices, and school names, `--font-display`; **Hanke
 and UI, `--font-sans`; **Gochi Hand** (not preloaded) for sticky-note scribbles, `--font-scribble`. **Geist Mono**
 (`--font-mono`) is loaded but currently unused.
 
-Motion (`globals.css`, all off under `prefers-reduced-motion`): `tape-unroll` (the landing tape),
-`pin-on` (hero sheets pinning on), and the `[data-reveal]` armed/in states that settle sheets onto
+Motion (`globals.css`, all off under `prefers-reduced-motion`): `tape-unroll` (the landing tape and the auth board's strips),
+`pin-on` (hero sheets and the auth flyer pinning on), and the `[data-reveal]` armed/in states that settle sheets onto
 the board as they scroll in.
+
+## The taped auth board
+
+`AuthShell` splits `/sign-in` and `/sign-up` into equal columns at `lg` (below `lg` the cork is
+hidden and the form is centered). On the cork, `AuthTapeStrips` lays one strip of printed packing
+tape per active school in that school's colors (`primary` fill, `secondary` name, `onPrimary` city),
+repeating "SHORT NAME • City". Strips sit at slight alternating angles and run off both edges; their
+vertical positions and delays come from the index, so any number of schools fits and a new school
+gets a strip with no code change. The flyer (with the first fact "Every account is checked against a
+school email.") is pinned over the strips, centered. On load the strips unroll one after another
+(`tape-unroll`, staggered), then the flyer pins on (`pin-on`); with reduced motion everything
+appears settled in place. The form fills its half with no floating card.
 
 ## Shared components
 
@@ -115,7 +128,8 @@ the board as they scroll in.
 | `board-band.tsx`: `SchoolTapeBand`        | static printed packing tape in a school's colors (school pages pass `school` to `BoardBand`)        |
 | `board-band.tsx`: `BoardWork`             | the white working sheet under the band                                                              |
 | `static-page.tsx`                         | About, Terms, Privacy: `BoardBand` + a reading column on `BoardWork`                                |
-| `auth-shell.tsx`                          | sign-in and sign-up: a pinned flyer on cork beside Clerk's form                                     |
+| `auth-shell.tsx`                          | sign-in and sign-up: the taped board (below) in the left half, the form on white in the right       |
+| `auth-tape-strips.tsx`                    | one decorative packing-tape strip per active school across the cork (`aria-hidden`, not links)      |
 | `school-tape.tsx`                         | the landing's drifting school tape (see `site-pages.md`)                                            |
 | `listing-tile.tsx`                        | photo (4:3), rent, facts, distance + dates, timeline                                                |
 | `term-timeline.tsx` (`lib/term-timeline`) | the stay drawn to scale on a shared 12-month axis                                                   |

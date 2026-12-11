@@ -24,4 +24,11 @@ describe('Privacy Policy', () => {
     }
     expect(html).toContain('Do Not Track');
   });
+
+  it('explains the school email requirement and the fingerprint kept after deletion', () => {
+    const html = renderToString(PrivacyPage());
+    expect(html).toContain('school email');
+    expect(html).toContain('no one else sees it');
+    expect(html).toContain('one-way fingerprint');
+  });
 });

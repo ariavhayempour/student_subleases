@@ -164,9 +164,15 @@ Any other starting state gives `Conflict`, "This listing's review status changed
 - A message report shows the thread inside the report (this counts as a view, see Audit log). If
   the reported message is older than the 1,000-message window, it is shown separately above the
   thread.
-- **System reports:** a link auto-flag has no reporter. The queue and user-page report lists show
-  "Auto-flag" in the reporter column, and the report page reads "Flagged automatically: a cold
-  message with a link". Resolving it works like any report (a note, no action on the target).
+- **System reports:** a link auto-flag or a repeat school email flag has no reporter. The queue and
+  user-page report lists show "Auto-flag" in the reporter column, and the report page reads
+  `systemReportSummary(reason)`: "Flagged automatically: a cold message with a link" or "Flagged
+  automatically: this school email has been used on several accounts". Resolving works like any
+  report (a note, no action on the target). The repeat flag targets the new account, counts in the
+  nav badge and the `/admin` open-report count, and stays out of auto-restrict, the daily report
+  limit, and auto-hide (see `moderation.md`).
+- **Reason filter:** `?reason=` on the queue lists `ADMIN_REPORT_REASONS`, so "Repeat school email"
+  is filterable although students can't pick it.
 - Other open reports on the same target are noted ("N other open reports on this target").
 
 ## Messages feed

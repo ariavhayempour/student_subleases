@@ -61,8 +61,8 @@ colors. New listings go live after a short review period. Free, with no payments
 - Contact form (Web3Forms, hCaptcha) with a required topic: General question, Report a bug,
   Account or sign-in help, or Add my school (asks for the school's name). `/contact?topic=<value>`
   preselects one.
-- Never: social sign-in, school-email verification badges, payments, reviews or ratings, a mobile
-  app.
+- A school email is required at sign-up (a gate, never a badge).
+- Never: social sign-in, payments, reviews or ratings, a mobile app.
 
 ## Brand Commitments
 

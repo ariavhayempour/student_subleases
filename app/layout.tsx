@@ -80,17 +80,6 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
               buttonArrowIcon: 'hidden',
             },
           }}
-          localization={{
-            signUp: {
-              legalConsent: {
-                checkbox: {
-                  // Match the page's title; Clerk's default says "Terms of Service".
-                  label__termsOfServiceAndPrivacyPolicy:
-                    'I agree to the {{ termsOfServiceLink || link("Terms of Use") }} and {{ privacyPolicyLink || link("Privacy Policy") }}',
-                },
-              },
-            },
-          }}
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
         >

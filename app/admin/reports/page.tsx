@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Tag } from '@/app/_components/listing-badge';
 import {
   AUTO_FLAG_LABEL,
-  REPORT_REASONS,
-  REPORT_REASON_LABELS,
+  ADMIN_REPORT_REASONS,
+  ADMIN_REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
   REPORT_TARGET_LABELS,
 } from '@/lib/moderation-options';
@@ -40,7 +40,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps<'/adm
   const status = STATUSES.find((s) => s.value === params.status)?.value ?? 'open';
   const school =
     typeof params.school === 'string' && params.school.length <= 100 ? params.school : '';
-  const reason = REPORT_REASONS.find((r) => r === params.reason) ?? '';
+  const reason = ADMIN_REPORT_REASONS.find((r) => r === params.reason) ?? '';
   const actor = await getActor();
   const [rows, schools] = await Promise.all([
     orAdminNotFound(listReports(actor, { status, school, reason })),
@@ -78,9 +78,9 @@ export default async function AdminReportsPage({ searchParams }: PageProps<'/adm
           Reason
           <select id="reason-filter" name="reason" defaultValue={reason} className={SELECT}>
             <option value="">All reasons</option>
-            {REPORT_REASONS.map((r) => (
+            {ADMIN_REPORT_REASONS.map((r) => (
               <option key={r} value={r}>
-                {REPORT_REASON_LABELS[r]}
+                {ADMIN_REPORT_REASON_LABELS[r]}
               </option>
             ))}
           </select>
@@ -114,7 +114,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps<'/adm
                   </td>
                   <td className={TD}>
                     <Link href={`/admin/reports/${row.id}`} prefetch={false} className={LINK}>
-                      {REPORT_REASON_LABELS[row.reason]}
+                      {ADMIN_REPORT_REASON_LABELS[row.reason]}
                     </Link>
                   </td>
                   <td className={`${TD} text-ink-2`}>{REPORT_TARGET_LABELS[row.targetType]}</td>

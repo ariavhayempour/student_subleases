@@ -4,6 +4,7 @@ import {
   ADMIN_NOTE_MAX,
   CONFIRM_WORD,
   REPORT_DETAILS_MAX,
+  ADMIN_REPORT_REASONS,
   REPORT_REASONS,
   REPORT_TARGET_TYPES,
 } from '@/lib/moderation-options';
@@ -103,7 +104,7 @@ export const reportsQuerySchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   reason: z
-    .enum(REPORT_REASONS)
+    .enum(ADMIN_REPORT_REASONS)
     .optional()
     .or(z.literal('').transform(() => undefined)),
 });

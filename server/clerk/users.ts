@@ -53,3 +53,18 @@ export async function deleteClerkAccount(userId: string): Promise<void> {
     if (!isNotFound(error)) throw error;
   }
 }
+
+// Verified addresses only, lowercased, primary first; a missing account has none.
+export async function getVerifiedEmails(userId: string): Promise<string[]> {
+  const client = await clerkClient();
+  try {
+    const user = await client.users.getUser(userId);
+    const verified = user.emailAddresses.filter((e) => e.verification?.status === 'verified');
+    const primary = verified.filter((e) => e.id === user.primaryEmailAddressId);
+    const rest = verified.filter((e) => e.id !== user.primaryEmailAddressId);
+    return [...primary, ...rest].map((e) => e.emailAddress.trim().toLowerCase());
+  } catch (error) {
+    if (isNotFound(error)) return [];
+    throw error;
+  }
+}

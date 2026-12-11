@@ -21,6 +21,8 @@ const EXPECTED_TABLES = [
   'messages',
   'rate_limit_counters',
   'reports',
+  'school_email_claims',
+  'school_email_domains',
   'schools',
   'users',
 ];

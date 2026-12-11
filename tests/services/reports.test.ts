@@ -50,7 +50,7 @@ describe('createReport', () => {
   it('creates a report on a user, a public listing, and a message', async () => {
     await withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const reporter = await createUser();
+      const reporter = await createUser({ homeSchoolId: listing.schoolId });
       const actor = actorFor(reporter.id);
       const conversation = await insertConversation({
         listingId: listing.id,
@@ -95,6 +95,20 @@ describe('createReport', () => {
       const [messageRow] = await db().select().from(reports).where(eq(reports.id, onMessage.id));
       expect(listingRow).toMatchObject({ targetType: 'listing', targetId: listing.id });
       expect(messageRow).toMatchObject({ targetType: 'message', targetId: message.id });
+    });
+  });
+
+  it('rejects the system-only repeat_school_email reason', async () => {
+    await withRollback(async () => {
+      const { owner } = await liveListing();
+      const reporter = await createUser();
+      await expect(
+        createReport(actorFor(reporter.id), {
+          targetType: 'user',
+          targetId: owner.id,
+          reason: 'repeat_school_email',
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 
@@ -145,7 +159,7 @@ describe('createReport', () => {
   it('lets a renter report a non-public listing they have a conversation on', async () => {
     await withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       await insertConversation({ listingId: listing.id, hostId: owner.id, renterId: renter.id });
       await db().update(listings).set({ status: 'taken' }).where(eq(listings.id, listing.id));
       await expect(
@@ -161,7 +175,7 @@ describe('createReport', () => {
   it('does not reveal a public listing across a block', async () => {
     await withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const reporter = await createUser();
+      const reporter = await createUser({ homeSchoolId: listing.schoolId });
       const input = { targetType: 'listing', targetId: listing.id, reason: 'spam' };
       await db().insert(blocks).values({ blockerId: owner.id, blockedId: reporter.id });
       await expect(createReport(actorFor(reporter.id), input)).rejects.toBeInstanceOf(NotFound);
@@ -279,7 +293,8 @@ describe('auto-hide', () => {
         .update(listings)
         .set({ createdAt: new Date(Date.now() - HOUR) })
         .where(eq(listings.id, listing.id));
-      const [a, b, c] = [await createUser(), await createUser(), await createUser()];
+      const local = { homeSchoolId: listing.schoolId };
+      const [a, b, c] = [await createUser(local), await createUser(local), await createUser(local)];
       const first = await reportListing(a.id, listing.id);
       await db().update(reports).set({ status: 'resolved' }).where(eq(reports.id, first.id));
       await reportListing(a.id, listing.id);
@@ -304,11 +319,12 @@ describe('auto-hide', () => {
   it('counts only reports after the latest review', async () => {
     await withRollback(async () => {
       const { listing } = await liveListing();
+      const local = { homeSchoolId: listing.schoolId };
       const reporters = [
-        await createUser(),
-        await createUser(),
-        await createUser(),
-        await createUser(),
+        await createUser(local),
+        await createUser(local),
+        await createUser(local),
+        await createUser(local),
       ];
       await db()
         .update(listings)
@@ -350,7 +366,8 @@ describe('auto-hide', () => {
           createdAt: new Date(Date.now() - HOUR),
         });
       }
-      const [a, b, c] = [await createUser(), await createUser(), await createUser()];
+      const local = { homeSchoolId: listing.schoolId };
+      const [a, b, c] = [await createUser(local), await createUser(local), await createUser(local)];
       expect((await reportListing(a.id, listing.id)).autoHidden).toBe(false);
       expect((await reportListing(b.id, listing.id)).autoHidden).toBe(false);
       const [still] = await db().select().from(listings).where(eq(listings.id, listing.id));
@@ -368,7 +385,7 @@ describe('auto-hide', () => {
       const pending = await insertListing(owner.id, school.id);
       const target = await createUser();
       for (let i = 0; i < 3; i += 1) {
-        const reporter = await createUser();
+        const reporter = await createUser({ homeSchoolId: school.id });
         await insertConversation({
           listingId: pending.id,
           hostId: owner.id,

@@ -1,13 +1,13 @@
 import { db } from '@/server/db/client';
 import type { AdminAction } from '@/server/services/audit';
-import type { ReportReason, ReportSource, ReportTargetType } from '@/lib/moderation-options';
+import type { AdminReportReason, ReportSource, ReportTargetType } from '@/lib/moderation-options';
 import { adminAuditLog, reports } from '@/server/db/schema';
 
 export async function insertReport(values: {
   reporterId: string | null;
   targetType: ReportTargetType;
   targetId: string;
-  reason?: ReportReason;
+  reason?: AdminReportReason;
   status?: 'open' | 'resolved';
   createdAt?: Date;
   source?: ReportSource;

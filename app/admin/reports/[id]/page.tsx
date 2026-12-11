@@ -5,9 +5,10 @@ import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound } from '@/app/_lib/guards';
 import { listingBadges } from '@/lib/listing-rules';
 import {
-  REPORT_REASON_LABELS,
+  ADMIN_REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
   REPORT_TARGET_LABELS,
+  systemReportSummary,
   USER_STATUS_LABELS,
 } from '@/lib/moderation-options';
 import { getActor } from '@/server/auth/get-actor';
@@ -33,12 +34,12 @@ export default async function AdminReportPage({ params }: AdminReportPageProps) 
   return (
     <div className="space-y-8">
       <AdminPageHeader
-        title={REPORT_REASON_LABELS[report.reason]}
+        title={ADMIN_REPORT_REASON_LABELS[report.reason]}
         back={{ href: '/admin/reports', label: 'Back to reports' }}
       >
         <p className="text-sm text-ink-2">
           {report.source === 'system' ? (
-            'Flagged automatically: a cold message with a link'
+            systemReportSummary(report.reason)
           ) : (
             <>
               Reported by{' '}

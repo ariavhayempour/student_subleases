@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <StaticPage title="Privacy Policy" lastUpdated="December 9, 2026">
+    <StaticPage title="Privacy Policy" lastUpdated="December 11, 2026">
       <p>
         This policy explains what {APP_NAME} collects, who can see it, and how you can delete it. We
         do not sell your information, show ads, or use advertising trackers.
@@ -21,11 +21,14 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Account:</strong> your first and last name, email address, and password. Your
-          password is handled by our sign-in provider; we never see it.
+          <strong>Account:</strong> your first and last name, email address, and password. New
+          accounts must sign up with a school email at a school we serve; it sets your home school,
+          and no one else sees it. Your password is handled by our sign-in provider; we never see
+          it.
         </li>
         <li>
-          <strong>School:</strong> the home school you choose.
+          <strong>School:</strong> the home school set by your school email (or chosen, for accounts
+          made before school emails were required).
         </li>
         <li>
           <strong>Listings:</strong> what you post, including the address, dates, rent, details, and
@@ -115,7 +118,9 @@ export default function PrivacyPage() {
       <h2>Deleting your account</h2>
       <p>
         You can delete your account at any time in your settings. Deleting it permanently removes
-        your account, your listings and their photos, the listings you saved, and your blocks.
+        your account, your listings and their photos, the listings you saved, and your blocks. We
+        keep a one-way fingerprint of your school email to spot repeat sign-ups; we do not keep the
+        address itself.
       </p>
       <ul>
         <li>

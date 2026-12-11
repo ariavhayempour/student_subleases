@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { auditActorLabel, REPORT_REASONS, REPORT_TARGET_TYPES } from '@/lib/moderation-options';
+import {
+  ADMIN_REPORT_REASON_LABELS,
+  ADMIN_REPORT_REASONS,
+  auditActorLabel,
+  REPORT_REASONS,
+  REPORT_TARGET_TYPES,
+  systemReportSummary,
+} from '@/lib/moderation-options';
 import { banSchema, conversationFromSchema, messageFeedSchema } from '@/lib/validation/moderation';
 import { reportReason, reportTargetType } from '@/server/db/schema';
 
 describe('moderation options', () => {
   it('matches the database enums', () => {
     expect([...REPORT_TARGET_TYPES]).toEqual(reportTargetType.enumValues);
-    expect([...REPORT_REASONS]).toEqual(reportReason.enumValues);
+    expect([...ADMIN_REPORT_REASONS].sort()).toEqual([...reportReason.enumValues].sort());
+  });
+
+  it('keeps the system-only reason out of the student reasons', () => {
+    expect(REPORT_REASONS).not.toContain('repeat_school_email');
+    expect(ADMIN_REPORT_REASON_LABELS.repeat_school_email).toBe('Repeat school email');
+  });
+
+  it('summarizes system reports by reason', () => {
+    expect(systemReportSummary('repeat_school_email')).toBe(
+      'Flagged automatically: this school email has been used on several accounts',
+    );
+    expect(systemReportSummary('spam')).toBe('Flagged automatically: a cold message with a link');
   });
 });
 

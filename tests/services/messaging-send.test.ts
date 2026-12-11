@@ -43,7 +43,7 @@ const HOUR = 3_600_000;
 
 async function setup() {
   const { owner, listing } = await liveListing();
-  const renter = await createUser();
+  const renter = await createUser({ homeSchoolId: listing.schoolId });
   const conversation = await insertConversation({
     listingId: listing.id,
     hostId: owner.id,
@@ -56,7 +56,7 @@ describe('startConversation', () => {
   it('creates the conversation with the first message and publishes to both users', () =>
     withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       const result = await startConversation(actorFor(renter.id), {
         listingId: listing.id,
         body: 'Is this still available?',
@@ -89,7 +89,7 @@ describe('startConversation', () => {
   it('starting twice reuses the conversation', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       const first = await startConversation(actorFor(renter.id), {
         listingId: listing.id,
         body: 'one',
@@ -110,7 +110,7 @@ describe('startConversation', () => {
   it('does not count a reused conversation toward the daily limit', () =>
     withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const me = await createUser();
+      const me = await createUser({ homeSchoolId: listing.schoolId });
       for (let i = 0; i < 14; i += 1) {
         await insertConversation({ listingId: null, hostId: owner.id, renterId: me.id });
       }
@@ -158,7 +158,7 @@ describe('startConversation', () => {
   it('refuses when a block exists in either direction', () =>
     withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       await db().insert(blocks).values({ blockerId: renter.id, blockedId: owner.id });
       await expect(
         startConversation(actorFor(renter.id), { listingId: listing.id, body: 'hi' }),
@@ -173,7 +173,7 @@ describe('startConversation', () => {
   it('refuses a banned sender', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const renter = await createUser({ status: 'banned' });
+      const renter = await createUser({ status: 'banned', homeSchoolId: listing.schoolId });
       await expect(
         startConversation(actorFor(renter.id), { listingId: listing.id, body: 'hi' }),
       ).rejects.toThrow("You can't reply to this conversation");
@@ -182,7 +182,7 @@ describe('startConversation', () => {
   it('re-checks the sender ban inside the transaction for a new conversation', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       afterLock.hook = async () => {
         await db().update(users).set({ status: 'banned' }).where(eq(users.id, renter.id));
       };
@@ -217,7 +217,7 @@ describe('startConversation', () => {
   it('limits new conversations to 15 per rolling 24 hours', () =>
     withRollback(async () => {
       const { owner, listing } = await liveListing();
-      const me = await createUser();
+      const me = await createUser({ homeSchoolId: listing.schoolId });
       const rows = [];
       for (let i = 0; i < 15; i += 1) {
         rows.push(
@@ -461,7 +461,7 @@ describe('messaging restriction', () => {
   it('refuses a restricted sender starting a conversation', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       await restrict(renter.id);
       await expect(
         startConversation(actorFor(renter.id), { listingId: listing.id, body: 'hi' }),
@@ -506,7 +506,7 @@ describe('messaging restriction', () => {
         sendMessage(actorFor(owner.id), { conversationId: conversation.id, body: 'hi' }),
       ).resolves.toBeDefined();
       const { listing } = await liveListing();
-      const third = await createUser();
+      const third = await createUser({ homeSchoolId: listing.schoolId });
       await restrict(listing.ownerId);
       await expect(
         startConversation(actorFor(third.id), { listingId: listing.id, body: 'hi' }),

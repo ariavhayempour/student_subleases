@@ -20,6 +20,7 @@ export const reportReason = pgEnum('report_reason', [
   'inappropriate',
   'harassment',
   'other',
+  'repeat_school_email',
 ]);
 export const reportSource = pgEnum('report_source', ['user', 'system']);
 export const reportStatus = pgEnum('report_status', ['open', 'resolved']);

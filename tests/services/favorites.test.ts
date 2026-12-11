@@ -13,9 +13,15 @@ import { expectRateLimited, TOO_FAST } from '../helpers/rate-limit';
 
 const live = { reviewStatus: 'approved' } as const;
 
-async function liveListing(title = 'Saved studio near campus') {
-  const owner = await createUser();
-  const school = await createSchool();
+const studentAt = async (schoolId: string) =>
+  actorFor((await createUser({ homeSchoolId: schoolId })).id);
+
+async function liveListing(
+  title = 'Saved studio near campus',
+  school?: Awaited<ReturnType<typeof createSchool>>,
+) {
+  school ??= await createSchool();
+  const owner = await createUser({ homeSchoolId: school.id });
   const listing = await insertListing(owner.id, school.id, { ...live, title });
   return { owner, school, listing };
 }
@@ -24,7 +30,7 @@ describe('setFavorite', () => {
   it('saves and unsaves idempotently', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const me = actorFor((await createUser()).id);
+      const me = await studentAt(listing.schoolId);
       await setFavorite(me, { listingId: listing.id, favorited: true });
       await setFavorite(me, { listingId: listing.id, favorited: true });
       expect((await listFavorites(me)).map((card) => card.id)).toEqual([listing.id]);
@@ -73,9 +79,10 @@ describe('setFavorite', () => {
 describe('listFavorites', () => {
   it('shows only currently visible listings, most recently saved first', () =>
     withRollback(async () => {
-      const me = actorFor((await createUser()).id);
-      const { listing: first } = await liveListing('First saved place');
-      const { listing: second } = await liveListing('Second saved place');
+      const school = await createSchool();
+      const me = await studentAt(school.id);
+      const { listing: first } = await liveListing('First saved place', school);
+      const { listing: second } = await liveListing('Second saved place', school);
       await setFavorite(me, { listingId: first.id, favorited: true });
       await setFavorite(me, { listingId: second.id, favorited: true });
       await db()
@@ -96,8 +103,8 @@ describe('listFavorites', () => {
 
   it('still lets the user unsave a listing that stopped being public', () =>
     withRollback(async () => {
-      const me = actorFor((await createUser()).id);
       const { listing } = await liveListing();
+      const me = await studentAt(listing.schoolId);
       await setFavorite(me, { listingId: listing.id, favorited: true });
       await db()
         .update(listings)
@@ -113,7 +120,7 @@ describe('getListingDetail isFavorited', () => {
   it('is true only for a viewer who saved the listing', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const me = actorFor((await createUser()).id);
+      const me = await studentAt(listing.schoolId);
       expect((await getListingDetail(me, listing.id)).isFavorited).toBe(false);
       await setFavorite(me, { listingId: listing.id, favorited: true });
       expect((await getListingDetail(me, listing.id)).isFavorited).toBe(true);
@@ -125,7 +132,7 @@ describe('setFavorite rate limit', () => {
   it('allows 20 toggles a minute, then refuses without changing the favorite', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const me = actorFor((await createUser()).id);
+      const me = await studentAt(listing.schoolId);
       for (let i = 0; i < RATE_LIMITS.favorites.limit; i++) {
         await setFavorite(me, { listingId: listing.id, favorited: i % 2 === 0 });
       }

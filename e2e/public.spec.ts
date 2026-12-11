@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { countActiveSchools } from './helpers/browse';
 
 // SHA-256 of the Next.js starter favicon.ico that the pin icon replaced.
 const STARTER_FAVICON_SHA256 = '2b8ad2d33455a8f736fc3a8ebf8f0bdea8848ad4c0db48a2833bd0f9cd775932';
@@ -133,4 +134,16 @@ test('school share images render for active schools and 404 otherwise', async ({
   expect(card.status()).toBe(200);
   expect(card.headers()['content-type']).toBe('image/png');
   expect((await request.get('/not-a-school/opengraph-image')).status()).toBe(404);
+});
+
+test('the sign-in board tapes one hidden strip per active school', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/sign-in');
+  const strips = page.getByTestId('auth-tape-strip');
+  await expect(strips).toHaveCount(await countActiveSchools());
+  await expect(strips.first()).toContainText('UW–Madison');
+  await expect(
+    page.locator('[aria-hidden="true"]:has([data-testid="auth-tape-strip"])'),
+  ).toHaveCount(1);
 });

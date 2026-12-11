@@ -1,7 +1,7 @@
 # Auth (Clerk ↔ database)
 
 - Clerk owns identity, credentials, sessions, and bans. `users` mirrors Clerk users by ID and
-  stores no email or password.
+  stores no password; it keeps the school email the account signed up with (see below).
 - **Webhook** `POST /api/webhooks/clerk` verifies the Svix signature with
   `CLERK_WEBHOOK_SIGNING_SECRET` (400 on failure) and handles `user.created`/`user.updated`
   (upsert first/last name, derived display name, ban status, and the admin flag; never touches the home
@@ -33,18 +33,70 @@
   returns anonymous instead of recreating the row (the token stays valid for up to 60 s). See
   `moderation.md`.
 - **Onboarding:** users without a home school are redirected to `/onboarding`
-  (`requireOnboardedUser()` in `app/_lib/guards.ts`; `/` also redirects).
-- **Return after sign-up:** sign-up buttons (Save, Message host) send Clerk's `redirect_url`. The
-  sign-up page turns it into `/onboarding?next=<path>` as its `forceRedirectUrl`, and onboarding
-  sends the user to `next` instead of the home school once they pick one (also when an
-  already-onboarded user opens such a link). `safeReturnPath` in `lib/return-path.ts` keeps only the
+  (`requireOnboardedUser()` in `app/_lib/guards.ts`; `/` also redirects). Server actions don't
+  redirect, so `server/services/school-lock.ts` treats a missing home school as outside every
+  school: such a user can't message, post, save, or report (`Forbidden`).
+- **School email at sign-up:** a new account must sign up with a verified email at a served
+  school's domain. That email is its sign-in email and sets its home school. The rules live in
+  `lib/school-email.ts` and `server/services/school-email.ts`; the data and domains in `database.md`.
+  - **Sign-up form** (`app/sign-up/[[...sign-up]]/`, Clerk 7 `useSignUp`): step 1 collects names,
+    school email, password, and the Terms checkbox, and matches the domain in the browser as the
+    student types (`emailSchoolState` in `lib/validation/sign-up.ts`; the page passes active schools
+    with their domains via `listSignUpSchools`). An unserved domain blocks submit and sends nothing
+    to Clerk. Submit calls `signUp.password({ emailAddress, password, firstName, lastName,
+legalAccepted })`, then `signUp.verifications.sendEmailCode()`. Step 2 takes the 6-digit code
+    (`verifyEmailCode`, resend with a 30 s cooldown, "Use a different email" keeps the fields).
+    Step 3 runs `signUp.finalize()` (activates the session) and calls `completeOnboardingAction`
+    with `welcome = true`, which assigns the school and redirects to `next` or the school page
+    with `?welcome=1` (a one-time "You're in" line; nothing is stored). If onboarding fails after
+    finalize, the form sends the user to `/onboarding`, which recovers. Clerk's `<SignUp />` is not
+    used; `/sign-in` still is. The page shares `AuthShell` (see `design-system.md`).
+  - **`+tag` rule:** a `+` in the local part is refused in the browser, so a student can't create a
+    Clerk account the server would refuse as a duplicate key. The server's key still strips `+tag`
+    as the backstop. Exception: `+clerk_test` (Clerk's test marker) is allowed only when the
+    publishable key starts with `pk_test_` (`isClerkTestKey`), never in production.
+  - **`getVerifiedEmails(userId)`** (`server/clerk/users.ts`): verified addresses only, lowercased,
+    primary first; `[]` when the account is gone. The browser's view of the school is never trusted:
+    `completeOnboarding` reads the verified emails from Clerk and matches them against active
+    schools' domains (`matchVerifiedSchoolEmail`; the longest domain wins, subdomains match,
+    look-alikes don't).
+  - **`completeOnboarding` paths:** exempt users and admins use the picker, unchanged. Everyone else
+    takes the school-email path: it consumes `RATE_LIMITS.onboarding`, matches, and in one
+    transaction sets `home_school_id`, `school_email`, and `school_email_key` where the school is
+    null or inactive, then logs the claim (see `moderation.md`). No match: `Forbidden`. Unique
+    violation on the key: "That school email is already on another account." A Clerk failure goes
+    to Sentry and the user sees "Try again". A non-exempt user can't set a school through picker
+    input.
+  - **`/onboarding` for non-exempt users:** with a verified matching email but no school (the tab
+    closed after verifying) it shows a one-click "Continue with <email>" card; assignment happens
+    on click, never on render. With no matching email (an account made outside our form, or a
+    duplicate `+tag` claim) it shows a dead end with a contact link and Sign out. If another
+    account already holds the matching key (`isSchoolEmailKeyTaken`, e.g. a `g.ucla.edu` alias of
+    a `ucla.edu` account), the same dead end reads "That school email is already on another
+    account." instead of offering a Continue that would fail.
+  - **One school email per account.** It frees only when the account is deleted; a banned account
+    keeps it, and removing the address in Clerk later neither moves the home school nor frees the
+    key. The webhook never touches the school or school email.
+  - **Exemption and admin path:** `users.school_email_exempt` is true for every account that
+    existed before the code went live (the `0022` backfill, plus the launch-checklist re-run for
+    the deploy window). Exempt users keep their email and the school picker. Admins skip the check
+    too, and get the picker if they reach onboarding without a school. Exempt users and admins never
+    claim an email, so they never log a claim.
+  - **Instance settings:** no social or OAuth connections may be enabled in Clerk (sign-in could
+    otherwise transfer into a Clerk-side sign-up that skips our form); the onboarding gate is the
+    backstop.
+- **Return after sign-up:** sign-up buttons (Save, Message host) send Clerk's `redirect_url`, in the
+  query or the URL hash (`hashReturnPath`). The sign-up form passes the safe path to the onboarding
+  action, which sends the user to it instead of the home school once the school is set (a failed
+  action falls back to `/onboarding?next=<path>`, which also redirects an already-onboarded user). `safeReturnPath` in `lib/return-path.ts` keeps only the
   path, query, and hash, rejects protocol-relative input, and drops auth, onboarding, `/api`, and `/` targets; the
   onboarding action re-checks it because its arguments come from the browser. A returning user
   who switches to sign-in from the sign-up form is returned by Clerk directly.
-- **Agreement to the Terms:** Clerk's required consent checkbox (see the instance checklist)
-  reads "I agree to the Terms of Use and Privacy Policy"; the label is overridden through
-  `localization` on `ClerkProvider` in `app/layout.tsx` to match the page title. Courts often
-  refuse to enforce terms that are only linked in a footer, so keep the checkbox on.
+- **Agreement to the Terms:** the sign-up form's required consent checkbox, in
+  `app/sign-up/[[...sign-up]]/sign-up-details-step.tsx`, reads "I agree to the Terms of Use and
+  Privacy Policy" and links both pages; the form sends `legalAccepted: true` to Clerk, which the
+  instance requires (see the instance checklist). Courts often refuse to enforce terms that are
+  only linked in a footer, so keep the checkbox on.
 - **Supabase ↔ Clerk third-party auth:** Supabase Realtime accepts the Clerk session token
   directly (no Supabase Auth users). It is used only so the browser can join its own private
   channel (see `messaging.md`); nothing else in the app reads Supabase as the user. Supabase needs
@@ -72,9 +124,10 @@
 ## Clerk instance checklist (dev and production)
 
 Email + password sign-up with first and last name required; no usernames; email verification
-code required; legal consent required (`compliance.legal_consent`, linking
+code required (our custom sign-up form drives it); no social or OAuth connections; legal consent required (`compliance.legal_consent`, linking
 `https://studentsubleases.com/terms` and `/privacy`), which adds a required "I agree" checkbox to
-Clerk's sign-up form; bot protection on; session-token customization above; webhook endpoint
+Clerk's sign-up form (our custom form submits it as `legalAccepted`); bot protection on (the form
+mounts Clerk's captcha element); session-token customization above; webhook endpoint
 `/api/webhooks/clerk` subscribed to `user.created`, `user.updated`, `user.deleted`
 (production + staging); admin role set on owners; Supabase integration activated (adds the
 `role: "authenticated"` claim) and the instance's Clerk domain added under Supabase Third-Party

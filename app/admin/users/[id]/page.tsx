@@ -9,7 +9,7 @@ import {
   AUTO_FLAG_LABEL,
   AUTO_RESTRICT_REPORTERS,
   auditActorLabel,
-  REPORT_REASON_LABELS,
+  ADMIN_REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
   REVIEW_STATUS_LABELS,
 } from '@/lib/moderation-options';
@@ -39,7 +39,7 @@ function ReportList({ rows }: { rows: AdminReportRow[] }) {
       {rows.map((report) => (
         <Row key={report.id}>
           <Link href={`/admin/reports/${report.id}`} prefetch={false} className={LINK}>
-            {REPORT_REASON_LABELS[report.reason]}
+            {ADMIN_REPORT_REASON_LABELS[report.reason]}
           </Link>
           <Dot />
           <span>

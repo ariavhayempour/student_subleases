@@ -20,7 +20,7 @@ import {
 import { getActor } from '@/server/auth/get-actor';
 import { schoolBrand } from '@/server/services/schools';
 import { searchListings, searchMapPins } from '@/server/services/search';
-import { getOnboardingState } from '@/server/services/users';
+import { getOnboardingState, getSchoolEmail } from '@/server/services/users';
 import { ActiveFilters } from './_components/active-filters';
 import { BrowseFilterBar } from './_components/browse-filter-bar';
 import { BrowseFilters } from './_components/browse-filters';
@@ -59,6 +59,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
     const { homeSchoolSlug } = await getOnboardingState(actor);
     if (homeSchoolSlug && homeSchoolSlug !== school.slug) redirect(`/${homeSchoolSlug}`);
   }
+  const schoolEmail = raw.welcome && actor.kind === 'user' ? await getSchoolEmail(actor) : null;
   const switchable = actor.kind === 'user' && actor.isAdmin ? await cachedActiveSchools() : null;
   const filters = parseSearchParams(raw);
   const query = toSearchParams(filters).toString();
@@ -106,7 +107,13 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
         // Students are locked to one school; visitors can pick another.
         back={actor.kind !== 'user' ? { href: '/schools', label: 'All schools' } : undefined}
         school={brand}
-      />
+      >
+        {schoolEmail && (
+          <p className="mt-2 text-[15.5px] font-semibold text-ink">
+            You&apos;re in. This is your home school, set from {schoolEmail}.
+          </p>
+        )}
+      </BoardBand>
       <BoardWork bare>
         <BrowseFilterBar>
           <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">

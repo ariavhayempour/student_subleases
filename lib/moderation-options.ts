@@ -14,6 +14,19 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   harassment: 'Harassment',
   other: 'Something else',
 };
+// Reasons only the system files; students never see them.
+export const ADMIN_REPORT_REASONS = [...REPORT_REASONS, 'repeat_school_email'] as const;
+export type AdminReportReason = (typeof ADMIN_REPORT_REASONS)[number];
+export const ADMIN_REPORT_REASON_LABELS: Record<AdminReportReason, string> = {
+  ...REPORT_REASON_LABELS,
+  repeat_school_email: 'Repeat school email',
+};
+export function systemReportSummary(reason: AdminReportReason): string {
+  return reason === 'repeat_school_email'
+    ? 'Flagged automatically: this school email has been used on several accounts'
+    : 'Flagged automatically: a cold message with a link';
+}
+export const SCHOOL_EMAIL_FLAG_AT = 3;
 export const REPORT_STATUS_LABELS = { open: 'Open', resolved: 'Resolved' } as const;
 export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   user: 'User',

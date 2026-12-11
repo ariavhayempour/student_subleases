@@ -112,7 +112,31 @@ auto-flag), `lib/link-detection.ts` (link finder), `moderation.ts` (blocks), `ac
   (`hashtext('link-flags:' || senderId)`), and skips if the sender already has an open system
   report on any of their messages. The lock is the only dedupe, because `reports_open_unique`
   treats null reporters as distinct. Resolving the flag lets the next cold link be flagged.
-- A system report never counts toward auto-restrict or auto-hide.
+- A system report never counts toward auto-restrict or auto-hide. The repeat school email flag is
+  the other kind (below).
+
+## Repeat school email flag
+
+- A school email backs one account, but a student can sign up, delete the account, and sign up again.
+  Each claim of a school email key is logged in `school_email_claims` (SHA-256 hex of
+  `schoolEmailKey`, so `jane+1@` and `jane@` count together, and an aliased domain such as
+  `g.ucla.edu` counts with its target). Rows outlive account deletion; the address is never kept.
+- **Rules** (`recordSchoolEmailClaim`, inside the transaction that sets the school email): take a
+  per-hash advisory lock, insert the claim, count claims for the hash. At `SCHOOL_EMAIL_FLAG_AT = 3`
+  (`lib/moderation-options.ts`) or more, and with no claim for the hash linked to an open report, file
+  one report and link it on the new claim. So the 3rd use flags, the 4th does not while that flag is
+  open, and the next use after it is resolved flags again. The lock makes concurrent claims flag
+  once, because `reports_open_unique` treats null reporters as distinct.
+- **The report:** `source = 'system'`, no reporter, target the new user, reason `repeat_school_email`
+  ("Repeat school email"), details "This school email has been used on N accounts." It never contains
+  the address. Resolve, audit, and Ban work as for any report.
+- **Admin only:** the reason is in `ADMIN_REPORT_REASONS`, not `REPORT_REASONS` (the student picker),
+  and `createReport` refuses it. `systemReportSummary(reason)` gives the report page's sentence per
+  reason: "Flagged automatically: this school email has been used on several accounts", or "Flagged
+  automatically: a cold message with a link".
+- **Outside the limits:** like the link flag, a system report never counts toward auto-restrict, the
+  daily report limit, or listing auto-hide. Repeat use is flagged, not blocked. Exempt users and
+  admins never claim, so they never log.
 
 ## Blocks
 
