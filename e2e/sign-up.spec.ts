@@ -11,7 +11,7 @@ test.skip(!process.env.CLERK_SECRET_KEY && !process.env.CI, 'needs Clerk keys');
 
 const SLOW = { timeout: 30_000 };
 const CODE = '424242'; // fixed for +clerk_test addresses
-const PASSWORD = `Pw-${Math.random().toString(36).slice(2)}-Xq7!zK`;
+const PASSWORD = `${crypto.randomUUID()}Aa1!`;
 
 let createdEmails: string[] = [];
 
