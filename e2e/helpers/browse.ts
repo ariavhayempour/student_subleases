@@ -60,3 +60,14 @@ export async function removeBrowseHost(): Promise<void> {
     await sql.end();
   }
 }
+
+export async function countActiveSchools(): Promise<number> {
+  const sql = connect();
+  try {
+    const [row] = await sql<{ total: number }[]>`
+      select count(*)::int as total from schools where is_active`;
+    return row.total;
+  } finally {
+    await sql.end();
+  }
+}

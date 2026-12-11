@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onboardingUrl, safeReturnPath } from '@/lib/return-path';
+import { hashReturnPath, onboardingUrl, safeReturnPath } from '@/lib/return-path';
 
 describe('safeReturnPath', () => {
   it('keeps a relative path with its query and hash', () => {
@@ -45,5 +45,21 @@ describe('onboardingUrl', () => {
   it('carries the return path as an encoded next parameter', () => {
     expect(onboardingUrl('/umich?q=a&b=c')).toBe('/onboarding?next=%2Fumich%3Fq%3Da%26b%3Dc');
     expect(onboardingUrl(null)).toBe('/onboarding');
+  });
+});
+
+describe('hashReturnPath', () => {
+  it("reads Clerk's redirect_url from a sign-up hash", () => {
+    expect(
+      hashReturnPath(
+        '#/?sign_up_fallback_redirect_url=http%3A%2F%2Flocalhost%3A3000%2F&redirect_url=http%3A%2F%2Flocalhost%3A3000%2Fuw-madison%3Fq%3Dzebracorn',
+      ),
+    ).toBe('/uw-madison?q=zebracorn');
+  });
+
+  it('is null without a hash, a redirect_url, or a safe path', () => {
+    expect(hashReturnPath('')).toBeNull();
+    expect(hashReturnPath('#/?sign_up_fallback_redirect_url=%2F')).toBeNull();
+    expect(hashReturnPath('#/?redirect_url=%2F%2Fevil.example')).toBeNull();
   });
 });

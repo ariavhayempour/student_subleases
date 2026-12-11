@@ -4,7 +4,7 @@
 
 Vitest runs every `tests/**/*.test.ts` (20 s timeout): `services/` (business rules), `lib/` (pure
 helpers), `app/` (proxy matcher, canonical URLs, robots/sitemap, action results, the `LocalTime`
-placeholder and the Privacy Policy's analytics disclosure via `renderToString`), `api/` (Clerk
+placeholder and the Privacy Policy's analytics and school-email disclosures via `renderToString`), `api/` (Clerk
 webhook, cleanup cron), `db/` (schema, geography, RLS harness, migrations), `storage/`, and
 `realtime/`. `tests/app/proxy-matcher.test.ts` uses `unstable_doesMiddlewareMatch`
 (`next/experimental/testing/server`) to check that missing file paths run the proxy and real static
@@ -96,7 +96,27 @@ assets do not.
 - Without `E2E_CLERK_USER_EMAIL` the Clerk-dependent tests are skipped locally but fail in CI, so
   a missing secret cannot produce a green run.
 - Tests that need a fresh user state read the Clerk user ID from `window.Clerk` after sign-in
-  and delete the `users` mirror row; lazy creation rebuilds it.
+  and call `resetUserById` (`e2e/helpers/reset-user.ts`). It now updates the row instead of
+  deleting it: it clears the home school and school email and keeps `school_email_exempt = true`,
+  so the school picker shows next.
+- **Exemption:** the E2E accounts predate the school-email rule, so `signInTestUser(page, email,
+{ exempt })` (default `true`) visits `/` to create the `users` row, then runs
+  `markSchoolEmailExempt`. Pass `{ exempt: false }` to test the school-email onboarding paths
+  (the one-click continue card and the dead end in `e2e/onboarding.spec.ts`).
+- **Sign-up E2E** (`e2e/sign-up.spec.ts`): a throwaway `...+clerk_test@wisc.edu` address signs up
+  through `/sign-up` with code `424242` and lands on `/uw-madison?welcome=1` with the "You're in."
+  line; an unserved address (`jane@gmail.com`) shows "Your school isn't on ..." with Create account
+  disabled and no `/v1/client/sign_ups` request; a different email from the code step replaces the
+  first address. `e2e/public.spec.ts` checks the auth board renders one tape strip per active school
+  (`data-testid="auth-tape-strip"`, hidden from assistive tech). `+clerk_test` passes the form's `+` refusal only because the
+  publishable key starts with `pk_test_`, so these tests need a dev instance. They skip locally
+  without `CLERK_SECRET_KEY` and fail in CI.
+- **Throwaway kinds:** `throwawayEmail(kind, domain)` builds
+  `e2e-<kind>-<run>-<tag>+clerk_test@<domain>`. `kind` `throwaway` users (moderation tests) carry
+  `private_metadata.e2eThrowaway = true`; `kind` `signup` users are made by the form, so they are
+  accepted by address alone. `deleteThrowawaysByEmail(emails)` finds them by email, since the id is
+  unknown until the form creates the account, and the spec registers each address before submitting
+  so a failure can't leak one. `sweepThrowawayUsers` removes both kinds.
 - Listing tests seed rows directly via SQL (`e2e/helpers/listings.ts`), so E2E needs no Mapbox
   token; the create form itself is verified manually.
 - Browse/favorites specs seed approved listings owned by a database-only host

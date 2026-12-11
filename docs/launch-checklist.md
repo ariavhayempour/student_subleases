@@ -42,9 +42,16 @@ here, only variable names.
 
 ## Clerk production instance
 
-- [ ] Email + password sign-up; first and last name required; no usernames.
-- [ ] Email verification code required.
+- [ ] Email + password sign-up; first and last name required; no usernames; no social or OAuth
+      connections are enabled (sign-in could otherwise transfer into a Clerk-side sign-up that
+      skips the school-email check; the onboarding gate is only the backstop). Repeat on the dev
+      instance.
+- [ ] Email verification code required (the custom sign-up form verifies with the emailed code).
 - [ ] Bot protection on (sign-up CAPTCHA), so scripted sign-ups can't burn monthly active users.
+      The custom sign-up form mounts Clerk's captcha element (`#clerk-captcha`); confirm it works
+      with a custom flow.
+- [ ] Smoke-test `/sign-up` with a real school email: the code arrives, the account lands on its
+      home school page with the "You're in" line, and a non-school address is refused.
 - [ ] Owner has `publicMetadata.role = "admin"`.
 - [ ] Webhook endpoint `https://studentsubleases.com/api/webhooks/clerk` subscribed to
       `user.created`, `user.updated`, `user.deleted`; its signing secret is set as
@@ -61,6 +68,11 @@ here, only variable names.
 - [ ] Migrations applied (a merge to `main` that changes `server/db/migrations/**` runs
       `migrate.yml` against production; otherwise run it manually: Actions → Migrate → target
       `production`).
+- [ ] After the production deploy of the school-email sign-up is live, run
+      `UPDATE users SET school_email_exempt = true WHERE created_at < '<deploy time>' AND school_email IS NULL;`
+      on production (and the same on staging). The migration and the Vercel deploy run at the same
+      time, so accounts created in between signed up through Clerk's old form and are not yet
+      exempt; they keep their current email like every other existing account.
 - [ ] GitHub `production` environment has the `PRODUCTION_DATABASE_DIRECT_URL` secret that
       `migrate.yml` uses (see `environment.md`).
 - [ ] Buckets created in the dashboard with the `storage.md` settings:

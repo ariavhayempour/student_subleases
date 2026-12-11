@@ -34,8 +34,8 @@ afterEach(async () => {
   await cleanupStorage({ userIds: users.splice(0), listingIds: listingIds.splice(0) });
 });
 
-async function owner(): Promise<string> {
-  const user = await createUser();
+async function owner(homeSchoolId?: string): Promise<string> {
+  const user = await createUser({ homeSchoolId });
   users.push(user.id);
   return user.id;
 }
@@ -66,8 +66,8 @@ describe('createListing', () => {
 
   it('creates a pending listing with normalized fields and processed photos', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const first = await uploadedPhoto(ownerId);
       const second = await uploadedPhoto(ownerId);
       const result = await create(
@@ -117,8 +117,8 @@ describe('createListing', () => {
 
   it('keeps the gender preference and private bathroom when there are roommates', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const result = await create(
         ownerId,
         listingInput(school.id, [await uploadedPhoto(ownerId)], {
@@ -133,8 +133,8 @@ describe('createListing', () => {
 
   it('rejects an end date that has passed in the school timezone', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const error = await createListing(
         actorFor(ownerId),
         listingInput(school.id, [fakeUpload(ownerId)], {
@@ -149,8 +149,8 @@ describe('createListing', () => {
 
   it('rejects inactive schools', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool({ isActive: false });
+      const ownerId = await owner(school.id);
       const error = await createListing(
         actorFor(ownerId),
         listingInput(school.id, [fakeUpload(ownerId)]),
@@ -160,8 +160,8 @@ describe('createListing', () => {
 
   it('rejects existing-photo references and other users’ uploads', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const existing = await createListing(
         actorFor(ownerId),
         listingInput(school.id, [{ kind: 'existing', id: '0f8fad5b-d9cb-469f-a165-70867728950e' }]),
@@ -178,8 +178,8 @@ describe('createListing', () => {
 
   it('enforces the cap of 1 counting listing', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       await insertListing(ownerId, school.id, { reviewStatus: 'approved' });
       await expect(
         createListing(actorFor(ownerId), listingInput(school.id, [fakeUpload(ownerId)])),
@@ -188,8 +188,8 @@ describe('createListing', () => {
 
   it('lets admins post past the cap', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       await insertListing(ownerId, school.id, { reviewStatus: 'approved' });
       const result = await createListing(
         actorFor(ownerId, true),
@@ -201,8 +201,8 @@ describe('createListing', () => {
 
   it('does not apply the daily rate limit to admins', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       for (let i = 0; i < 5; i += 1) {
         await insertListing(ownerId, school.id, { status: 'removed' });
       }
@@ -212,7 +212,7 @@ describe('createListing', () => {
       );
       listingIds.push(result.id);
 
-      const studentId = await owner();
+      const studentId = await owner(school.id);
       for (let i = 0; i < 5; i += 1) {
         await insertListing(studentId, school.id, { status: 'removed' });
       }
@@ -239,8 +239,8 @@ describe('createListing', () => {
 
   it('does not count rejected, taken, removed, or expired listings', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       // Backdated so the daily rate limit does not fire before the cap is exercised.
       const createdAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
       await insertListing(ownerId, school.id, {
@@ -262,8 +262,8 @@ describe('createListing', () => {
 
   it('allows at most 5 new listings per rolling 24 hours, without processing photos', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       for (let i = 0; i < 5; i += 1) {
         await insertListing(ownerId, school.id, { status: 'removed' });
       }
@@ -275,8 +275,8 @@ describe('createListing', () => {
 
   it('re-checks the rate limit after processing, for a create that raced past the pre-check', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const photo = await uploadedPhoto(ownerId);
       raceFiveCreatesDuringProcessing(ownerId, school.id);
       await expect(
@@ -289,8 +289,8 @@ describe('createListing', () => {
 
   it('still succeeds when deleting the consumed uploads fails', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const photo = await uploadedPhoto(ownerId);
       vi.mocked(removeObjects).mockRejectedValueOnce(new Error('storage down'));
       const result = await create(ownerId, listingInput(school.id, [photo]));
@@ -300,8 +300,8 @@ describe('createListing', () => {
 
   it('rethrows the original error when photo cleanup also fails', () =>
     withRollback(async () => {
-      const ownerId = await owner();
       const school = await createSchool();
+      const ownerId = await owner(school.id);
       const photo = await uploadedPhoto(ownerId);
       raceFiveCreatesDuringProcessing(ownerId, school.id);
       vi.mocked(removeObjects).mockRejectedValueOnce(new Error('storage down'));

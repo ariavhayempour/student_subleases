@@ -25,3 +25,10 @@ export function safeReturnPath(value: string | string[] | undefined | null): str
 export function onboardingUrl(returnPath: string | null): string {
   return returnPath ? `/onboarding?next=${encodeURIComponent(returnPath)}` : '/onboarding';
 }
+
+// Clerk's sign-up buttons put redirect_url in the URL hash (`#/?redirect_url=…`), out of the server's view.
+export function hashReturnPath(hash: string): string | null {
+  const query = hash.indexOf('?');
+  if (query === -1) return null;
+  return safeReturnPath(new URLSearchParams(hash.slice(query + 1)).get('redirect_url'));
+}

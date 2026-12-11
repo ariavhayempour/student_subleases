@@ -15,7 +15,7 @@ import { requireUser, type Actor, type UserActor } from './actor';
 import { writeAudit } from './audit';
 import { Conflict, NotFound, parseInput, RateLimited, ValidationError } from './errors';
 import { isPublicListing, noBlockWith } from './listing-sql';
-import { assertInHomeSchool } from './school-lock';
+import { assertHasHomeSchool, assertInHomeSchool } from './school-lock';
 
 const selfError = (message: string): ValidationError =>
   new ValidationError({ targetId: [message] });
@@ -139,6 +139,7 @@ export async function createReport(
   const reporter = requireUser(actor);
   const { userId } = reporter;
   const { targetType, targetId, reason, details } = parseInput(reportInputSchema, input);
+  await assertHasHomeSchool(reporter);
   await assertReportable(reporter, targetType, targetId);
 
   return db().transaction(async (tx) => {

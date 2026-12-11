@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { schoolThemeStyle } from '@/lib/school-theme';
 import { onboardingSchema, type OnboardingInput } from '@/lib/validation/onboarding';
 import type { SchoolSummary } from '@/server/services/schools';
-import { completeOnboardingAction } from './actions';
+import { completePickerOnboardingAction } from './actions';
 
 export function OnboardingForm({
   schools,
@@ -27,7 +27,7 @@ export function OnboardingForm({
   });
 
   async function onSubmit(values: OnboardingInput) {
-    const result = await completeOnboardingAction(values, returnPath);
+    const result = await completePickerOnboardingAction(values, returnPath);
     if (result.ok) return;
     const message = result.error.fieldErrors?.homeSchoolId?.[0];
     if (message) setError('homeSchoolId', { message });

@@ -6,7 +6,7 @@ import {
   REJECTABLE_STATUSES,
   REVIEW_STATE_CHANGED,
   STALE_REVIEW,
-  type ReportReason,
+  type AdminReportReason,
 } from '@/lib/moderation-options';
 import {
   adminDeleteListingSchema,
@@ -64,7 +64,7 @@ export type AdminListingView = {
   reports: {
     id: string;
     createdAt: Date;
-    reason: ReportReason;
+    reason: AdminReportReason;
     status: 'open' | 'resolved';
     reporterName: string | null;
   }[];

@@ -4,7 +4,11 @@ import { schools } from '@/server/db/schema';
 import { isReservedSlug } from '@/lib/reserved-slugs';
 import { NotFound } from '@/server/services/errors';
 import { NEUTRAL_THEME } from '@/lib/school-theme';
-import { getActiveSchoolBySlug, listActiveSchools } from '@/server/services/schools';
+import {
+  getActiveSchoolBySlug,
+  listActiveSchools,
+  listSignUpSchools,
+} from '@/server/services/schools';
 import { withRollback } from '../helpers/db';
 import { createSchool } from '../helpers/fixtures';
 
@@ -104,5 +108,20 @@ describe('schools service', () => {
       const bad = await createSchool({ theme: { primary: 'red' } as never });
       const school = (await listActiveSchools()).find((s) => s.id === bad.id);
       expect(school?.theme).toEqual(NEUTRAL_THEME);
+    }));
+
+  it('lists the sign-up schools with their sorted domains, skipping schools without any', () =>
+    withRollback(async () => {
+      await createSchool({ name: 'No Domains University' });
+      const list = await listSignUpSchools();
+      expect(list.map((school) => school.slug)).toEqual(
+        expect.arrayContaining(['uw-madison', 'umich', 'ucla', 'sdsu', 'uiuc']),
+      );
+      expect(list.some((school) => school.name === 'No Domains University')).toBe(false);
+      expect(list.find((school) => school.slug === 'ucla')?.domains).toEqual([
+        'g.ucla.edu',
+        'ucla.edu',
+      ]);
+      expect(list[0]?.slug).toBe('uw-madison');
     }));
 });

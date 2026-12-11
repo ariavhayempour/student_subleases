@@ -30,6 +30,7 @@ import { stackPinsByLocation } from '@/lib/pin-stacks';
 import type { LngLat } from '@/lib/validation/listing';
 import { clampBounds, roundBounds, type Bounds } from '@/lib/validation/search';
 import type { MapPin } from '@/server/services/search';
+import { RecenterControl } from './recenter-control';
 
 export type BrowseMapViewProps = {
   token: string;
@@ -125,7 +126,14 @@ const PIN_LAYOUT: NonNullable<SymbolLayerSpecification['layout']> = {
 };
 
 // Clusters sum listing counts so a building with several listings counts each one.
-const CLUSTER_PROPERTIES = { count: ['+', ['get', 'count']] };
+// Clusters also gather their listing ids so a hovered card can light the cluster holding it.
+const CLUSTER_PROPERTIES = {
+  count: ['+', ['get', 'count']],
+  ids: [
+    ['concat', ['accumulated'], ',', ['get', 'ids']],
+    ['get', 'ids'],
+  ],
+};
 const IS_CLUSTER: FilterSpecification = ['has', 'point_count'];
 const IS_SINGLE: FilterSpecification = ['all', ['!', IS_CLUSTER], ['==', ['get', 'count'], 1]];
 const IS_STACK: FilterSpecification = ['all', ['!', IS_CLUSTER], ['>', ['get', 'count'], 1]];
@@ -263,11 +271,17 @@ export default function BrowseMapView({
     );
   }
 
+  // Code-driven moves carry no originalEvent, so set the prompt here: campus isn't the bbox.
+  function recenter() {
+    mapRef.current?.getMap().easeTo({ center: [campus.lng, campus.lat], zoom });
+    setMoved(Boolean(bounds));
+  }
+
   const dim = hoveredId ? 0.35 : 1;
   // Ids are comma-free UUIDs, so a substring hit is an exact id match; '|' matches none.
-  const hoveredStack: FilterSpecification = [
+  const hoveredGroup: FilterSpecification = [
     'all',
-    IS_STACK,
+    ['any', IS_CLUSTER, IS_STACK],
     ['in', hoveredId ?? '|', ['get', 'ids']],
   ];
 
@@ -297,6 +311,7 @@ export default function BrowseMapView({
         onMoveEnd={handleMoveEnd}
       >
         <NavigationControl showCompass={false} />
+        <RecenterControl onRecenter={recenter} />
         <Marker longitude={campus.lng} latitude={campus.lat} anchor="left" offset={[-15, 0]}>
           <span className="pointer-events-none flex items-center gap-1.5">
             <span className="grid size-[30px] place-items-center rounded-[3px] bg-ink text-white shadow-[0_0_0_3px_#fff]">
@@ -344,15 +359,15 @@ export default function BrowseMapView({
               paint={{ 'text-color': colors.onPin, 'text-opacity': dim }}
             />
             <Layer
-              id="stack-hovered"
+              id="group-hovered"
               type="circle"
-              filter={hoveredStack}
+              filter={hoveredGroup}
               paint={countCircle(colors.hot, 1)}
             />
             <Layer
-              id="stack-hovered-count"
+              id="group-hovered-count"
               type="symbol"
-              filter={hoveredStack}
+              filter={hoveredGroup}
               layout={{ ...COUNT_LAYOUT, 'text-size': 14 }}
               paint={{ 'text-color': colors.onHot }}
             />
@@ -383,6 +398,7 @@ export default function BrowseMapView({
             onClose={() => setSelection(null)}
             closeOnClick={false}
             maxWidth="240px"
+            className="listing-popup"
           >
             {selected.length === 1 ? (
               <Link

@@ -1,5 +1,6 @@
 import { clerk } from '@clerk/testing/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { markSchoolEmailExempt } from './reset-user';
 
 export const testUserEmail = process.env.E2E_CLERK_USER_EMAIL ?? '';
 
@@ -7,12 +8,18 @@ export const secondUserEmail = process.env.E2E_CLERK_USER2_EMAIL ?? '';
 
 export const adminUserEmail = process.env.E2E_CLERK_ADMIN_EMAIL ?? '';
 
-export async function signInTestUser(page: Page, email: string = testUserEmail): Promise<string> {
+export async function signInTestUser(
+  page: Page,
+  email: string = testUserEmail,
+  { exempt = true }: { exempt?: boolean } = {},
+): Promise<string> {
   await page.goto('/'); // Clerk loads here without a mounted <SignIn /> racing its own redirect
   // Email code (fixed for +clerk_test addresses) avoids Client Trust's new-device check on password sign-in.
   await clerk.signIn({ page, signInParams: { strategy: 'email_code', identifier: email } });
   const userId = await page.evaluate(() => window.Clerk?.user?.id ?? '');
   expect(userId).not.toBe('');
+  await page.goto('/'); // creates the users row so the exempt flag has something to update
+  if (exempt) await markSchoolEmailExempt(userId);
   return userId;
 }
 

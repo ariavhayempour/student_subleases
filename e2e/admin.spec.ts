@@ -158,6 +158,8 @@ test('a renter reports a listing and the admin resolves it', async ({ browser })
   const admin = await signIn(browser, adminUserEmail);
   hostId = host.userId;
   await prepareHost(hostId, 'uw-madison');
+  // Reporting needs a home school, and CI's fresh database leaves the renter without one.
+  await prepareHost(renter.userId, 'uw-madison');
   const title = 'Zebracorn reported';
   const listingId = await seedListing(hostId, 'uw-madison', title);
   seededIds.push(listingId);

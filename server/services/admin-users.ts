@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
 import {
   ADMIN_LIST_LIMIT,
-  type ReportReason,
+  type AdminReportReason,
   type ReportSource,
   type ReportTargetType,
 } from '@/lib/moderation-options';
@@ -29,7 +29,7 @@ export type AdminReportRow = {
   createdAt: Date;
   targetType: ReportTargetType;
   targetId: string;
-  reason: ReportReason;
+  reason: AdminReportReason;
   status: 'open' | 'resolved';
   reporterName: string | null;
   source: ReportSource;

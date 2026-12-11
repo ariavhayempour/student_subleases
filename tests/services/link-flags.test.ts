@@ -24,7 +24,8 @@ async function coldMessage(body: string) {
 const flag = (m: { id: string; conversationId: string; senderId: string | null; body: string }) =>
   flagColdLinkMessage({ ...m, senderId: m.senderId as string });
 
-const systemReports = () => db().select().from(reports).where(eq(reports.source, 'system'));
+const reportsFor = (messageIds: string[]) =>
+  db().select().from(reports).where(inArray(reports.targetId, messageIds));
 
 describe('flagColdLinkMessage', () => {
   it('flags a cold message with a link', () =>
@@ -119,7 +120,7 @@ describe('flagColdLinkMessage', () => {
       });
       const { message } = await coldMessage('https://b.example.com');
       await expect(flag(message)).resolves.toEqual({ flagged: true });
-      expect(await systemReports()).toHaveLength(2);
+      expect(await reportsFor([other.message.id, message.id])).toHaveLength(2);
     }));
 
   it('truncates details to 1,000 characters', () =>

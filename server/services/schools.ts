@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { parseSchoolTheme, type SchoolTheme } from '@/lib/school-theme';
 import { db } from '@/server/db/client';
-import { schools } from '@/server/db/schema';
+import { schoolEmailDomains, schools } from '@/server/db/schema';
 import { NotFound } from './errors';
 
 export type School = typeof schools.$inferSelect;
@@ -42,6 +42,27 @@ export async function listActiveSchools(): Promise<SchoolSummary[]> {
     .where(eq(schools.isActive, true))
     .orderBy(asc(schools.sortOrder), asc(schools.name));
   return rows.map((row) => ({ id: row.id, slug: row.slug, name: row.name, ...schoolBrand(row) }));
+}
+
+export type SignUpSchool = SchoolSummary & { domains: string[] };
+
+// Active schools that accept sign-ups (at least one email domain), with their domains sorted.
+export async function listSignUpSchools(): Promise<SignUpSchool[]> {
+  const [active, domainRows] = await Promise.all([
+    listActiveSchools(),
+    db()
+      .select({ schoolId: schoolEmailDomains.schoolId, domain: schoolEmailDomains.domain })
+      .from(schoolEmailDomains)
+      .orderBy(asc(schoolEmailDomains.domain)),
+  ]);
+  const bySchool = new Map<string, string[]>();
+  for (const { schoolId, domain } of domainRows) {
+    bySchool.set(schoolId, [...(bySchool.get(schoolId) ?? []), domain]);
+  }
+  return active.flatMap((school) => {
+    const domains = bySchool.get(school.id);
+    return domains ? [{ ...school, domains }] : [];
+  });
 }
 
 export async function getActiveSchoolBySlug(slug: string): Promise<School> {

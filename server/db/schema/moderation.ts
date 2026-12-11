@@ -40,6 +40,19 @@ export const reports = pgTable(
   ],
 ).enableRLS();
 
+// Hashed school-email keys ever claimed, kept after account deletion to spot repeat sign-ups.
+export const schoolEmailClaims = pgTable(
+  'school_email_claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    keyHash: text('key_hash').notNull(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    reportId: uuid('report_id').references(() => reports.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('school_email_claims_key_hash').on(t.keyHash)],
+).enableRLS();
+
 export const adminAuditLog = pgTable(
   'admin_audit_log',
   {

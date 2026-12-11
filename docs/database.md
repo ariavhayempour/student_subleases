@@ -73,6 +73,43 @@ with a null `reporter_id`), two new `admin_action` values (`auto_restricted_user
 Migration `0020` adds the `viewed_messages` audit action and `messages_created` (`created_at`, `id`)
 on `messages`, for the admin messages feed's site-wide newest-first scan (see `admin.md`).
 
+## School email
+
+Migrations `0021` (generated) and `0022_school-email-domains.sql` (custom) are additive:
+
+- `school_email_domains` (`domain` pk, `school_id` fk on delete cascade, `created_at`; RLS, no
+  policies) maps a lowercase email domain to its school; deleting a school deletes its domains. Every
+  active school needs at least one row (checked by `tests/db/school-email-schema.test.ts`).
+- `users.school_email_exempt` (not null, default false), `users.school_email`, and
+  `users.school_email_key`, with partial unique index `users_school_email_key_unique` where the key is
+  not null. `0022` sets `school_email_exempt = true` for every account that existed before sign-up
+  required a school email.
+- `school_email_claims` (`id`, `key_hash`, `user_id` and `report_id` both `ON DELETE SET NULL`,
+  `created_at`; index `school_email_claims_key_hash`) logs each claim of a school email key, so reuse
+  across accounts survives deletion of the account.
+- `report_reason` gains `repeat_school_email`. It is system-only: filed with `source = 'system'` and a
+  null reporter, never offered to students (`REPORT_REASONS`), and shown to admins through
+  `ADMIN_REPORT_REASONS`.
+
+Domain sources: `wisc.edu` (UW-Madison), `umich.edu` (Michigan), `ucla.edu` and `g.ucla.edu` (UCLA),
+`sdsu.edu` (San Diego State), `illinois.edu` (UIUC). Confirmed against university IT documentation:
+
+- SDSU: <https://registrar.sdsu.edu/students/additional_resources_students/email-policy> (the
+  official SDSU email is the Google Workspace account).
+- Illinois: <https://answers.uillinois.edu/90853> (use `netid@illinois.edu`). Legacy `uiuc.edu`
+  addresses are retired and not seeded.
+
+Exemption: `school_email_exempt` covers accounts that existed before the code went live. `0022`
+backfills the rows present at migration time; the launch checklist re-runs the same `UPDATE` after
+the production deploy for rows created in the deploy window (migration and Vercel deploy run at the
+same time on merge).
+
+Key rules (`lib/school-email.ts`): `schoolEmailKey` lowercases the address, drops any `+tag` from the
+local part, and maps an aliased domain to its target through `SCHOOL_EMAIL_DOMAIN_ALIASES`
+(`g.ucla.edu` to `ucla.edu`), so one mailbox has one key. Aliases match the exact domain only;
+subdomains stay distinct. A new alias is a code edit, not data. The claim log stores only
+`sha256(key)`; the address is never kept after deletion.
+
 ## Listing photo positions
 
 `listing_photos` has a unique index `listing_photos_listing_position` (`listing_id`, `position`),
@@ -99,7 +136,9 @@ its branding columns (`short_name`, `city`, `campus_name`, `theme`; see `design-
 slugs share the top-level URL space and must not appear in `lib/reserved-slugs.ts`
 (`tests/services/schools.test.ts` checks every stored slug). `sort_order` (migration
 `0014_school-sort-order.sql`, `smallint`, default 100) orders every school list, lowest first and
-ties by name; UW–Madison is 0. A new school's `INSERT` may set it.
+ties by name; UW–Madison is 0. A new school's `INSERT` may set it. The same migration must also insert
+the school's email domains into `school_email_domains` (see "School email"), or no one can sign up
+for it.
 
 ### School cache
 

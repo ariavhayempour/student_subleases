@@ -35,7 +35,7 @@ import {
   invalidPhoto,
   processListingUploads,
 } from './photos';
-import { isOutsideHomeSchool } from './school-lock';
+import { noHomeSchool, schoolLockFor } from './school-lock';
 
 export const LISTINGS_PER_DAY = 5;
 
@@ -131,7 +131,9 @@ export async function createListing(
     throw invalidPhoto('A photo upload is invalid — remove it and try again');
   }
 
-  if (await isOutsideHomeSchool(user, data.schoolId)) {
+  const lock = await schoolLockFor(user, data.schoolId);
+  if (lock === 'no-school') throw noHomeSchool();
+  if (lock === 'other-school') {
     throw new ValidationError({ schoolId: ['You can only post to your own school'] });
   }
   const school = await loadSchool(db(), data.schoolId);

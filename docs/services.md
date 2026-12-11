@@ -37,8 +37,10 @@ authenticates by `CRON_SECRET`).
   `completeOnboarding`. See `rate-limits.md`.
 - `actor`: `requireUser`, `requireAdmin`, `ANONYMOUS`.
 - `errors`: the typed errors below, plus `parseInput` (Zod parse → `ValidationError`).
-- `school-lock`: `assertInHomeSchool`, `isOutsideHomeSchool`; a student may view another school's
-  listing but not message, save, or report it (admins exempt).
+- `school-lock`: `schoolLockFor`, `assertInHomeSchool`, `isOutsideHomeSchool`, `assertHasHomeSchool`;
+  a student may view another school's listing but not message, save, or report it, and a user with no
+  home school is locked out of every school and can't report anyone (server actions skip the
+  onboarding redirect); admins are exempt.
 - `pg-errors`: `hasPgCode`, which matches a Postgres error code through wrapped causes.
 - `best-effort`: `bestEffort`, post-commit cleanup that reports failures to Sentry.
 - `storage-cleanup`: `sweepStaleStorage`, the daily sweep of stale uploads and unreferenced photos

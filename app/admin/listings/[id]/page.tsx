@@ -18,7 +18,7 @@ import {
 import { listingBadges } from '@/lib/listing-rules';
 import {
   auditActorLabel,
-  REPORT_REASON_LABELS,
+  ADMIN_REPORT_REASON_LABELS,
   REPORT_STATUS_LABELS,
   USER_STATUS_LABELS,
 } from '@/lib/moderation-options';
@@ -193,7 +193,7 @@ export default async function AdminListingPage({ params }: AdminListingPageProps
             {view.reports.map((report) => (
               <Row key={report.id}>
                 <Link href={`/admin/reports/${report.id}`} prefetch={false} className={LINK}>
-                  {REPORT_REASON_LABELS[report.reason]}
+                  {ADMIN_REPORT_REASON_LABELS[report.reason]}
                 </Link>
                 <Dot />
                 <LocalTime iso={report.createdAt.toISOString()} className="text-ink-2" />

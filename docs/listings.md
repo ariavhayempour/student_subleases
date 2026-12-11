@@ -28,7 +28,9 @@
 - **Home school:** a non-admin can only create a listing in their home school (`ValidationError` on
   `schoolId` otherwise), and the form offers only that school. Admins pick any school.
 - **Cross-school viewing:** a signed-in non-admin can open another school's public listing
-  (`ListingDetail.crossSchool`) but cannot message, save, or report it; `startConversation`,
+  (`ListingDetail.crossSchool`, set only when their home school is a different school; a user with no
+  home school yet is not flagged, so "Message host" leads them to onboarding) but cannot message, save,
+  or report it; `startConversation`,
   `setFavorite` (saving only) and `createReport` (listings) throw `Forbidden`
   (`server/services/school-lock.ts`). The page shows a disabled, locked "Message host", hides Save
   and Report, and says why.

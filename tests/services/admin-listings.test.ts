@@ -346,7 +346,12 @@ describe('admin listing services', () => {
   it('resets the auto-hide count after a review', () =>
     withRollback(async () => {
       const { adminActor, owner, school } = await setup();
-      const reporters = await Promise.all([createUser(), createUser(), createUser()]);
+      const local = { homeSchoolId: school.id };
+      const reporters = await Promise.all([
+        createUser(local),
+        createUser(local),
+        createUser(local),
+      ]);
       // now() is frozen in the test transaction, so backdate the listing and its first reports
       const seed = async (): Promise<string> => {
         const row = await insertListing(owner.id, school.id, {

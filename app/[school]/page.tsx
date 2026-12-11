@@ -20,8 +20,9 @@ import {
 import { getActor } from '@/server/auth/get-actor';
 import { schoolBrand } from '@/server/services/schools';
 import { searchListings, searchMapPins } from '@/server/services/search';
-import { getOnboardingState } from '@/server/services/users';
+import { getOnboardingState, getSchoolEmail } from '@/server/services/users';
 import { ActiveFilters } from './_components/active-filters';
+import { BrowseFilterBar } from './_components/browse-filter-bar';
 import { BrowseFilters } from './_components/browse-filters';
 import { BrowseView } from './_components/browse-view';
 import { SchoolSwitcher } from './_components/school-switcher';
@@ -58,6 +59,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
     const { homeSchoolSlug } = await getOnboardingState(actor);
     if (homeSchoolSlug && homeSchoolSlug !== school.slug) redirect(`/${homeSchoolSlug}`);
   }
+  const schoolEmail = raw.welcome && actor.kind === 'user' ? await getSchoolEmail(actor) : null;
   const switchable = actor.kind === 'user' && actor.isAdmin ? await cachedActiveSchools() : null;
   const filters = parseSearchParams(raw);
   const query = toSearchParams(filters).toString();
@@ -105,9 +107,15 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
         // Students are locked to one school; visitors can pick another.
         back={actor.kind !== 'user' ? { href: '/schools', label: 'All schools' } : undefined}
         school={brand}
-      />
+      >
+        {schoolEmail && (
+          <p className="mt-2 text-[15.5px] font-semibold text-ink">
+            You&apos;re in. This is your home school, set from {schoolEmail}.
+          </p>
+        )}
+      </BoardBand>
       <BoardWork bare>
-        <div className="z-20 border-b border-line bg-white md:sticky md:top-0">
+        <BrowseFilterBar>
           <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
             {switchable && (
               <div className="mb-3 flex justify-end">
@@ -116,7 +124,7 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
             )}
             <BrowseFilters key={query} schoolSlug={school.slug} filters={filters} />
           </div>
-        </div>
+        </BrowseFilterBar>
         <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-12 sm:px-6 sm:pt-6 lg:px-8">
           <ActiveFilters schoolSlug={school.slug} filters={filters} />
           <p

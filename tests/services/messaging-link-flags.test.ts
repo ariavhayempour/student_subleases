@@ -35,7 +35,7 @@ describe('cold link flagging on send', () => {
   it('flags a cold link message after sending', () =>
     withRollback(async () => {
       const { listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       const result = await startConversation(actorFor(renter.id), {
         listingId: listing.id,
         body: 'Pay here https://pay.example.com',
@@ -50,7 +50,7 @@ describe('cold link flagging on send', () => {
       const failure = new Error('flag broke');
       flagFailure.error = failure;
       const { listing } = await liveListing();
-      const renter = await createUser();
+      const renter = await createUser({ homeSchoolId: listing.schoolId });
       const result = await startConversation(actorFor(renter.id), {
         listingId: listing.id,
         body: 'Pay here https://pay.example.com',

@@ -20,7 +20,7 @@ import { isFavoritedBy } from './listing-cards';
 import { countsTowardCap, isExpired, isPublicListing } from './listing-sql';
 import { getBlockState } from './moderation';
 import { photoUrls } from './photos';
-import { isOutsideHomeSchool } from './school-lock';
+import { schoolLockFor } from './school-lock';
 
 type ListingRow = typeof listings.$inferSelect;
 
@@ -152,10 +152,11 @@ export async function getListingDetail(actor: Actor, listingId: string): Promise
   const conversationId = conversation?.id ?? null;
   // Blocked visitors never get here, so the host's share alone decides.
   const showUnit = viewer !== 'visitor' || conversation?.unitShared === true;
+  // Viewers with no home school yet aren't at another school; the write services still refuse them.
   const crossSchool =
     viewer === 'visitor' &&
     actor.kind === 'user' &&
-    (await isOutsideHomeSchool(actor, listing.schoolId));
+    (await schoolLockFor(actor, listing.schoolId)) === 'other-school';
   const showHost = viewer !== 'visitor' || (actor.kind === 'user' && !crossSchool);
 
   return {

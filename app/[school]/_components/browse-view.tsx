@@ -111,7 +111,7 @@ export function BrowseView({
         </div>
         <div
           className={cn(
-            'h-[70dvh] md:sticky md:top-[5.25rem] md:h-[calc(100dvh-6.5rem)]',
+            'h-[70dvh] md:sticky md:top-[calc(var(--browse-bar-h,5.25rem)+1rem)] md:h-[calc(100dvh-var(--browse-bar-h,5.25rem)-2rem)]',
             mobileView === 'list' && 'hidden md:block',
           )}
         >
