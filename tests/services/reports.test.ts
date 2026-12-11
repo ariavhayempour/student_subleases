@@ -14,6 +14,7 @@ import {
   listings,
   messages,
   reports,
+  schools,
   users,
 } from '@/server/db/schema';
 import { ANONYMOUS } from '@/server/services/actor';
@@ -25,12 +26,28 @@ import {
   ValidationError,
 } from '@/server/services/errors';
 import { createReport } from '@/server/services/reports';
-import { actorFor, createSchool, createUser, insertListing } from '../helpers/fixtures';
+import {
+  actorFor,
+  createSchool,
+  createUser as createAnyUser,
+  insertListing,
+} from '../helpers/fixtures';
 import { insertConversation, insertMessage, liveListing } from '../helpers/messaging';
 import { insertReport } from '../helpers/moderation';
 import { withRollback } from '../helpers/db';
 
 const HOUR = 3_600_000;
+
+// Reporting needs a finished onboarding, so users here get a home school unless a test picks one.
+async function createUser(
+  overrides: Parameters<typeof createAnyUser>[0] = {},
+): ReturnType<typeof createAnyUser> {
+  const [seeded] = await db()
+    .select({ id: schools.id })
+    .from(schools)
+    .where(eq(schools.slug, 'uw-madison'));
+  return createAnyUser({ homeSchoolId: seeded.id, ...overrides });
+}
 
 async function fieldErrors(promise: Promise<unknown>): Promise<Record<string, string[]>> {
   try {
@@ -190,6 +207,10 @@ describe('createReport', () => {
   it('refuses self-reports with field errors', async () => {
     await withRollback(async () => {
       const { owner, listing } = await liveListing();
+      await db()
+        .update(users)
+        .set({ homeSchoolId: listing.schoolId })
+        .where(eq(users.id, owner.id));
       const renter = await createUser();
       const conversation = await insertConversation({
         listingId: listing.id,

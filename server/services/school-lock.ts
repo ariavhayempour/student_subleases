@@ -32,6 +32,16 @@ export async function isOutsideHomeSchool(
 
 export const noHomeSchool = (): Forbidden => new Forbidden('Finish setting up your account first');
 
+// Writes not tied to one school (reporting a user or message) still need a finished onboarding.
+export async function assertHasHomeSchool(user: UserActor): Promise<void> {
+  if (user.isAdmin) return;
+  const [me] = await db()
+    .select({ homeSchoolId: users.homeSchoolId })
+    .from(users)
+    .where(eq(users.id, user.userId));
+  if (me?.homeSchoolId == null) throw noHomeSchool();
+}
+
 // Students may view another school's listing but not message, save, or report it.
 export async function assertInHomeSchool(user: UserActor, schoolId: string): Promise<void> {
   const lock = await schoolLockFor(user, schoolId);

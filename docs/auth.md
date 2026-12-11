@@ -35,7 +35,8 @@
 - **Onboarding:** users without a home school are redirected to `/onboarding`
   (`requireOnboardedUser()` in `app/_lib/guards.ts`; `/` also redirects). Server actions don't
   redirect, so `server/services/school-lock.ts` treats a missing home school as outside every
-  school: such a user can't message, post, save, or report (`Forbidden`).
+  school: such a user can't message, post, save, or report a listing, user, or message (`Forbidden`;
+  `createReport` checks `assertHasHomeSchool` for every target).
 - **School email at sign-up:** a new account must sign up with a verified email at a served
   school's domain. That email is its sign-in email and sets its home school. The rules live in
   `lib/school-email.ts` and `server/services/school-email.ts`; the data and domains in `database.md`.

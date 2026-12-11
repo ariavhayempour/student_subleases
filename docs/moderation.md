@@ -10,7 +10,9 @@ auto-flag), `lib/link-detection.ts` (link finder), `moderation.ts` (blocks), `ac
 
 ## Reports
 
-- **Who can report what** (`createReport`, signed-in users only):
+- **Who can report what** (`createReport`, signed-in users with a home school, or admins; anyone who
+  hasn't finished onboarding gets `Forbidden` "Finish setting up your account first" from
+  `assertHasHomeSchool`, so throwaway accounts can't count toward auto-restrict):
   - A **user** that exists and is not the reporter.
   - A **listing** that is public (`isPublicListing`) with no block between reporter and owner
     (`noBlockWith`), or one the reporter has a conversation on as renter. Not the reporter's own. For

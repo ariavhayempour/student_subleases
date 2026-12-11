@@ -114,6 +114,19 @@ describe('users without a home school', () => {
       ).rejects.toBeInstanceOf(Forbidden);
     }));
 
+  it('cannot report another user', () =>
+    withRollback(async () => {
+      const { listing, user } = await noSchoolSetup();
+      await expect(
+        createReport(actorFor(user.id), {
+          targetType: 'user',
+          targetId: listing.ownerId,
+          reason: 'spam',
+          details: '',
+        }),
+      ).rejects.toBeInstanceOf(Forbidden);
+    }));
+
   it('is not told the listing is at another school', () =>
     withRollback(async () => {
       const { listing, user } = await noSchoolSetup();
@@ -129,5 +142,11 @@ describe('users without a home school', () => {
       await setFavorite(admin, { listingId: listing.id, favorited: true });
       await startConversation(admin, { listingId: listing.id, body: 'Hi there' });
       expect((await getListingDetail(admin, listing.id)).crossSchool).toBe(false);
+      await createReport(admin, {
+        targetType: 'user',
+        targetId: listing.ownerId,
+        reason: 'spam',
+        details: '',
+      });
     }));
 });
