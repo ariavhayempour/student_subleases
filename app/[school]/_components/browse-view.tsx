@@ -114,6 +114,8 @@ export function BrowseView({
             'h-[70dvh] md:sticky md:top-[calc(var(--browse-bar-h,5.25rem)+1rem)] md:h-[calc(100dvh-var(--browse-bar-h,5.25rem)-2rem)]',
             mobileView === 'list' && 'hidden md:block',
           )}
+          // The pin highlight is drawn on the map canvas; this exposes it to tests and devtools.
+          data-hovered-listing={hoveredId ?? undefined}
         >
           {isDesktop || mapRequested ? (
             <BrowseMap
