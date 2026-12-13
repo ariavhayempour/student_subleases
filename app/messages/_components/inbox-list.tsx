@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
 import { useEffect } from 'react';
 import { useMessaging } from '@/app/_components/messaging-provider';
@@ -31,7 +31,7 @@ export function InboxList({ items }: { items: InboxRow[] }) {
           const open = openId === item.id;
           return (
             <li key={item.id}>
-              <Link
+              <AppLink
                 href={`/messages/${item.id}`}
                 aria-current={open ? 'page' : undefined}
                 className={cn(
@@ -82,7 +82,7 @@ export function InboxList({ items }: { items: InboxRow[] }) {
                     </span>
                   )}
                 </div>
-              </Link>
+              </AppLink>
             </li>
           );
         })}

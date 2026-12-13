@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { MapPin } from 'lucide-react';
 import { FavoriteButton } from '@/app/_components/favorite-button';
 import { Tag } from '@/app/_components/listing-badge';
@@ -39,7 +39,7 @@ export function ListingTile({
       onMouseEnter={onHover && (() => onHover(card.id))}
       onMouseLeave={onHover && (() => onHover(null))}
     >
-      <Link
+      <AppLink
         href={`/${card.schoolSlug}/listings/${card.id}`}
         className="block rounded-md text-ink no-underline"
         onFocus={onHover && (() => onHover(card.id))}
@@ -88,7 +88,7 @@ export function ListingTile({
             axisStart={timelineStart}
           />
         </div>
-      </Link>
+      </AppLink>
       <FavoriteButton
         listingId={card.id}
         listingTitle={card.title}

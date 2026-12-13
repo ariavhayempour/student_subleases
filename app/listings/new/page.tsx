@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { requireOnboardedUser } from '@/app/_lib/guards';
 import { createListingAction } from '@/app/listings/actions';
@@ -31,9 +31,9 @@ export default async function NewListingPage() {
           <p className="max-w-[60ch] rounded-md border border-line bg-surface-2 p-5 text-[16px] text-ink-2">
             You already have {MAX_ACTIVE_LISTINGS} active{' '}
             {MAX_ACTIVE_LISTINGS === 1 ? 'listing' : 'listings'}. Mark it as taken or remove it in{' '}
-            <Link href="/me/listings" className="font-bold text-school-link underline">
+            <AppLink href="/me/listings" className="font-bold text-school-link underline">
               My listings
-            </Link>{' '}
+            </AppLink>{' '}
             to post another.
           </p>
         ) : (

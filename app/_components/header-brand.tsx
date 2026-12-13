@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@clerk/nextjs';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useThemeSchool } from '@/app/_components/school-theme';
 import { APP_NAME } from '@/lib/app-config';
 
@@ -11,7 +11,7 @@ export function HeaderBrand() {
   const { isSignedIn } = useAuth();
   const toSchool = school && isSignedIn !== false;
   return (
-    <Link
+    <AppLink
       href={toSchool ? `/${school.slug}` : '/'}
       className="flex min-w-0 items-center gap-2 text-ink no-underline sm:gap-2.5"
       aria-label={toSchool ? `${APP_NAME}, ${school.shortName} listings` : `${APP_NAME} home`}
@@ -25,7 +25,7 @@ export function HeaderBrand() {
           {school.shortName}
         </span>
       )}
-    </Link>
+    </AppLink>
   );
 }
 

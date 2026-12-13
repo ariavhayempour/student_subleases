@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import type { ReviewStatus } from '@/lib/listing-options';
 import { cn } from '@/lib/utils';
 
@@ -17,10 +17,9 @@ export function ListingTabs({ tab, school }: { tab: ReviewStatus; school: string
         if (school) query.set('school', school);
         const active = key === tab;
         return (
-          <Link
+          <AppLink
             key={key}
             href={`/admin/listings?${query.toString()}`}
-            prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'relative -mb-px px-3.5 py-2.5 text-sm font-semibold text-ink-2 no-underline hover:text-ink',
@@ -29,7 +28,7 @@ export function ListingTabs({ tab, school }: { tab: ReviewStatus; school: string
             )}
           >
             {label}
-          </Link>
+          </AppLink>
         );
       })}
     </nav>

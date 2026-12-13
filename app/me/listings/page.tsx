@@ -1,7 +1,7 @@
 import { Check, Info, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { ListingBadge } from '@/app/_components/listing-badge';
 import { requireOnboardedUser } from '@/app/_lib/guards';
@@ -98,7 +98,7 @@ export default async function MyListingsPage({ searchParams }: MyListingsPagePro
             </ul>
           )}
           {Array.from({ length: open }, (_, i) => (
-            <Link
+            <AppLink
               key={`open-${i}`}
               href="/listings/new"
               className="group mt-[18px] grid items-center gap-5 rounded-md border-[1.5px] border-dashed border-line-2 p-[18px] text-[14.5px] text-ink-2 no-underline transition-colors hover:border-school hover:bg-school-tint sm:grid-cols-[132px_1fr]"
@@ -112,7 +112,7 @@ export default async function MyListingsPage({ searchParams }: MyListingsPagePro
                 </span>
                 New listings go live after a short review period.
               </span>
-            </Link>
+            </AppLink>
           ))}
         </section>
 
@@ -161,12 +161,12 @@ function ListingRow({ listing, past = false }: { listing: MyListing; past?: bool
           ))}
         </div>
         <h3 className="max-w-full truncate text-[16px] font-extrabold">
-          <Link
+          <AppLink
             href={`/${listing.schoolSlug}/listings/${listing.id}`}
             className="text-ink no-underline hover:underline"
           >
             {listing.title}
-          </Link>
+          </AppLink>
         </h3>
         <p className="text-[13.5px] text-ink-2">
           <b className="font-display text-[15px] font-extrabold text-ink">

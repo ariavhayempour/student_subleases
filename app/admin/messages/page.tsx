@@ -1,6 +1,6 @@
 import { ChevronRight, X } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { Tag } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound } from '@/app/_lib/guards';
@@ -60,9 +60,9 @@ function Person({ person }: { person: FeedPerson | null }) {
   if (!person) return <span className="text-ink-2">{DELETED_USER_LABEL}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Link href={`/admin/users/${person.id}`} prefetch={false} className={LINK}>
+      <AppLink href={`/admin/users/${person.id}`} className={LINK}>
         {person.displayName}
-      </Link>
+      </AppLink>
       <PersonTags person={person} />
     </span>
   );
@@ -118,14 +118,13 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<'/ad
           {feed.sender && (
             <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink pr-1.5 pl-3 text-[13px] font-semibold text-white">
               From: {feed.sender.displayName}
-              <Link
+              <AppLink
                 href={feedHref({ ...base, sender: undefined })}
-                prefetch={false}
                 aria-label="Clear sender filter"
                 className="grid size-[22px] place-items-center rounded-full text-white hover:bg-white/15"
               >
                 <X aria-hidden="true" className="size-3.5" />
-              </Link>
+              </AppLink>
             </span>
           )}
         </div>
@@ -170,13 +169,12 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<'/ad
                   <td className={`${TD} text-right`}>{sender.conversations}</td>
                   <td className={`${TD} text-right`}>{sender.started}</td>
                   <td className={`${TD} text-right`}>
-                    <Link
+                    <AppLink
                       href={feedHref({ ...base, sender: sender.id })}
-                      prefetch={false}
                       className="text-[13px] font-semibold whitespace-nowrap text-ink-2 no-underline hover:text-ink"
                     >
                       Show only these
-                    </Link>
+                    </AppLink>
                   </td>
                 </tr>
               ))}
@@ -227,13 +225,9 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<'/ad
                         }}
                       />
                       {message.listing ? (
-                        <Link
-                          href={`/admin/listings/${message.listing.id}`}
-                          prefetch={false}
-                          className={LINK}
-                        >
+                        <AppLink href={`/admin/listings/${message.listing.id}`} className={LINK}>
                           {message.listing.title}
-                        </Link>
+                        </AppLink>
                       ) : (
                         <span className="text-ink-2">{REMOVED_LISTING_LABEL}</span>
                       )}
@@ -246,14 +240,13 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<'/ad
                     </p>
                   </td>
                   <td className={`${TD} text-right`}>
-                    <Link
+                    <AppLink
                       href={`/admin/conversations/${message.conversationId}?from=messages`}
-                      prefetch={false}
                       className="inline-flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-ink-2 no-underline hover:text-ink"
                     >
                       Thread
                       <ChevronRight aria-hidden="true" className="size-3.5" />
-                    </Link>
+                    </AppLink>
                   </td>
                 </tr>
               ))}
@@ -264,23 +257,21 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<'/ad
           <span className="text-ink-2">{FEED_PAGE_SIZE} per page</span>
           <div className="flex gap-2">
             {feed.before && (
-              <Link
+              <AppLink
                 href={feedHref(base)}
-                prefetch={false}
                 className="inline-flex h-10 items-center rounded-[5px] border-[1.5px] border-line-2 px-4 font-semibold text-ink no-underline hover:border-ink"
               >
                 Newest messages
-              </Link>
+              </AppLink>
             )}
             {feed.nextCursor && (
-              <Link
+              <AppLink
                 href={feedHref({ ...base, before: feed.nextCursor })}
-                prefetch={false}
                 className="inline-flex h-10 items-center gap-1.5 rounded-[5px] border-[1.5px] border-line-2 px-4 font-semibold text-ink no-underline hover:border-ink"
               >
                 Older messages
                 <ChevronRight aria-hidden="true" className="size-4" />
-              </Link>
+              </AppLink>
             )}
           </div>
         </div>

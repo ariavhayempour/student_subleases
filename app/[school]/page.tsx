@@ -1,6 +1,6 @@
 import { House, SearchX } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
@@ -75,9 +75,9 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
       title="No listings match these filters."
       body="Try a wider price range, different dates, or fewer amenities."
       action={
-        <Link href={`/${school.slug}`} className={buttonVariants({ variant: 'outline' })}>
+        <AppLink href={`/${school.slug}`} className={buttonVariants({ variant: 'outline' })}>
           Clear filters
-        </Link>
+        </AppLink>
       }
     />
   ) : (
@@ -86,9 +86,9 @@ export default async function SchoolPage({ params, searchParams }: SchoolPagePro
       title={`No listings near ${school.name} yet.`}
       body={`Leaving ${brand.campusName} for a semester or the summer? Yours could be the first.`}
       action={
-        <Link href="/listings/new" className={buttonVariants()}>
+        <AppLink href="/listings/new" className={buttonVariants()}>
           Post a listing
-        </Link>
+        </AppLink>
       }
     />
   );

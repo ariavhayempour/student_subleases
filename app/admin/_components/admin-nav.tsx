@@ -8,7 +8,7 @@ import {
   MessageCircle,
   ScrollText,
 } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -33,9 +33,8 @@ export function AdminNav({ pendingListings, openReports }: AdminNavProps) {
             const active = href === '/admin' ? pathname === href : pathname.startsWith(href);
             return (
               <li key={href}>
-                <Link
+                <AppLink
                   href={href}
-                  prefetch={false}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-sm font-medium text-[#ddd6cc] no-underline hover:bg-white/[0.07] hover:text-white',
@@ -50,7 +49,7 @@ export function AdminNav({ pendingListings, openReports }: AdminNavProps) {
                       <span className="sr-only"> to review</span>
                     </span>
                   )}
-                </Link>
+                </AppLink>
               </li>
             );
           })}

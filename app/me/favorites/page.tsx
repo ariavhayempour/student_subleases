@@ -1,6 +1,6 @@
 import { Heart } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { ListingTile } from '@/app/_components/listing-tile';
 import { todayIso } from '@/lib/term-timeline';
@@ -46,9 +46,9 @@ export default async function FavoritesPage() {
               Use the heart on a listing to save it here.
             </p>
             {home && (
-              <Link href={`/${home.slug}`} className={`${buttonVariants()} mt-5`}>
+              <AppLink href={`/${home.slug}`} className={`${buttonVariants()} mt-5`}>
                 Browse {home.shortName} listings
-              </Link>
+              </AppLink>
             )}
           </div>
         ) : (

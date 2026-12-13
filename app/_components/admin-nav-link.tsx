@@ -10,7 +10,6 @@ export async function AdminNavLink({ className }: { className?: string }) {
   return (
     <CurrentLink
       href="/admin"
-      prefetch={false}
       aria-label={total > 0 ? `Admin, ${total} to review` : undefined}
       className={className}
     >

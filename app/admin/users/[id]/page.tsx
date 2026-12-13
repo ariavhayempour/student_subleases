@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { ListingBadge, Tag } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound, requireAdminPage } from '@/app/_lib/guards';
@@ -38,9 +38,9 @@ function ReportList({ rows }: { rows: AdminReportRow[] }) {
     <RowList>
       {rows.map((report) => (
         <Row key={report.id}>
-          <Link href={`/admin/reports/${report.id}`} prefetch={false} className={LINK}>
+          <AppLink href={`/admin/reports/${report.id}`} className={LINK}>
             {ADMIN_REPORT_REASON_LABELS[report.reason]}
-          </Link>
+          </AppLink>
           <Dot />
           <span>
             {report.targetType}: {report.targetLabel}
@@ -109,9 +109,9 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
           <RowList>
             {user.listings.map((listing) => (
               <Row key={listing.id}>
-                <Link href={`/admin/listings/${listing.id}`} className={LINK}>
+                <AppLink href={`/admin/listings/${listing.id}`} className={LINK}>
                   {listing.title}
-                </Link>
+                </AppLink>
                 <Dot />
                 <span>{listing.schoolName}</span>
                 <Dot />
@@ -135,13 +135,12 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
           <RowList>
             {user.conversations.map((conversation) => (
               <Row key={conversation.id}>
-                <Link
+                <AppLink
                   href={`/admin/conversations/${conversation.id}?from=user:${user.id}`}
-                  prefetch={false}
                   className={LINK}
                 >
                   {conversation.listingTitle ?? 'Listing removed'}
-                </Link>
+                </AppLink>
                 <Dot />
                 <span>
                   as {conversation.role} · with {conversation.otherName ?? 'Deleted user'}

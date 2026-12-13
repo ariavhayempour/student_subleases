@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { cachedActiveSchools } from '@/app/_lib/cached-schools';
 import { APP_NAME } from '@/lib/app-config';
@@ -26,7 +26,7 @@ export default async function SchoolsPage() {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-5">
           {schools.map((school) => (
             <li key={school.slug} style={schoolThemeStyle(school.theme) as CSSProperties}>
-              <Link
+              <AppLink
                 href={`/${school.slug}`}
                 className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white text-ink no-underline shadow-[0_1px_2px_rgb(40_20_5/0.06)] transition-[border-color,box-shadow] duration-200 hover:border-ink-3 hover:shadow-[0_10px_20px_-12px_rgb(40_20_5/0.45)]"
               >
@@ -46,15 +46,15 @@ export default async function SchoolsPage() {
                     />
                   </span>
                 </span>
-              </Link>
+              </AppLink>
             </li>
           ))}
         </ul>
         <p className="mt-8 text-sm text-ink-2">
           Don’t see your school?{' '}
-          <Link href="/contact?topic=add-school" className="font-bold text-ink underline">
+          <AppLink href="/contact?topic=add-school" className="font-bold text-ink underline">
             Tell us
-          </Link>
+          </AppLink>
         </p>
       </BoardWork>
     </main>

@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -23,14 +23,13 @@ export function AdminPageHeader({ title, back, actions, children }: HeaderProps)
   return (
     <header className="space-y-3 border-b-2 border-ink pb-5">
       {back && (
-        <Link
+        <AppLink
           href={back.href}
-          prefetch={false}
           className="inline-flex items-center gap-1 text-sm font-semibold text-ink-2 no-underline hover:text-ink"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
           {back.label}
-        </Link>
+        </AppLink>
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="min-w-0 font-display text-[2.5rem] leading-none font-extrabold tracking-[-0.02em] break-words">

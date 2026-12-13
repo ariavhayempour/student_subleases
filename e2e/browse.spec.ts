@@ -149,6 +149,21 @@ test('tile hearts are named per listing', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('tabbing to a listing card highlights its map pin', async ({ page }) => {
+  await seedBrowseListings([{ title: 'Zebracorn focus studio', rentCents: 90_000 }]);
+  await page.goto(SCOPE);
+  const card = page.getByRole('article').filter({ hasText: 'Zebracorn focus studio' });
+  const cardLink = card.getByRole('link').first();
+  const id = (await cardLink.getAttribute('href'))?.split('/').pop();
+  expect(id).toBeTruthy();
+  const highlighted = page.locator('[data-hovered-listing]');
+
+  await cardLink.focus();
+  await expect(highlighted).toHaveAttribute('data-hovered-listing', id!);
+  await cardLink.blur();
+  await expect(highlighted).toHaveCount(0);
+});
+
 // Without a Mapbox token (CI) the map pane shows "Map unavailable" instead of a map.
 const mapPane = (page: Page): Locator =>
   page.locator('.mapboxgl-map').or(page.getByText('Map unavailable'));

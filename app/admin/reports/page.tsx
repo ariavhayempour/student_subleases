@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound } from '@/app/_lib/guards';
 import { Button } from '@/components/ui/button';
@@ -113,9 +113,9 @@ export default async function AdminReportsPage({ searchParams }: PageProps<'/adm
                     <LocalTime iso={row.createdAt.toISOString()} />
                   </td>
                   <td className={TD}>
-                    <Link href={`/admin/reports/${row.id}`} prefetch={false} className={LINK}>
+                    <AppLink href={`/admin/reports/${row.id}`} className={LINK}>
                       {ADMIN_REPORT_REASON_LABELS[row.reason]}
-                    </Link>
+                    </AppLink>
                   </td>
                   <td className={`${TD} text-ink-2`}>{REPORT_TARGET_LABELS[row.targetType]}</td>
                   <td className={TD}>{row.targetLabel}</td>

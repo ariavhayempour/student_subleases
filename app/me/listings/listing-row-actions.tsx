@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useState, useTransition } from 'react';
 import type { ActionResult } from '@/app/_lib/action-result';
 import { Button } from '@/components/ui/button';
@@ -35,10 +35,10 @@ export function ListingRowActions({ listingId, status, reviewStatus }: ListingRo
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap gap-2 sm:justify-end">
         <Button asChild variant="outline" size="sm">
-          <Link href={`/listings/${listingId}/edit`}>
+          <AppLink href={`/listings/${listingId}/edit`}>
             <Pencil aria-hidden="true" />
             {reviewStatus === 'rejected' ? 'Edit and resubmit' : 'Edit'}
-          </Link>
+          </AppLink>
         </Button>
         {status === 'active' ? (
           <>

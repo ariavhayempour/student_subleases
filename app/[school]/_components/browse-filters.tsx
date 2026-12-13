@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -167,9 +167,12 @@ export function BrowseFilters({ schoolSlug, filters }: BrowseFiltersProps) {
             Apply filters
           </Button>
           {hasActiveFilters(filters) && (
-            <Link href={`/${schoolSlug}`} className="text-sm font-bold text-school-link underline">
+            <AppLink
+              href={`/${schoolSlug}`}
+              className="text-sm font-bold text-school-link underline"
+            >
               Clear filters
-            </Link>
+            </AppLink>
           )}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { Tag } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound } from '@/app/_lib/guards';
@@ -90,18 +90,18 @@ export default async function AdminListingsPage({ searchParams }: PageProps<'/ad
                           />
                         )}
                       </span>
-                      <Link href={`/admin/listings/${row.id}`} className={LINK}>
+                      <AppLink href={`/admin/listings/${row.id}`} className={LINK}>
                         {row.title}
-                      </Link>
+                      </AppLink>
                     </div>
                   </td>
                   <td className={TD}>
                     <SchoolLabel name={row.schoolName} color={colors.get(row.schoolSlug)} />
                   </td>
                   <td className={TD}>
-                    <Link href={`/admin/users/${row.ownerId}`} prefetch={false} className={LINK}>
+                    <AppLink href={`/admin/users/${row.ownerId}`} className={LINK}>
                       {row.ownerName}
-                    </Link>
+                    </AppLink>
                   </td>
                   <td className={`${TD} whitespace-nowrap text-ink-2`}>
                     <LocalTime iso={when.toISOString()} />

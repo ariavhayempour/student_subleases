@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { StaticPage } from '@/app/_components/static-page';
 import { APP_NAME } from '@/lib/app-config';
 import { SAFETY_NOTICE } from '@/lib/messaging-options';
@@ -49,8 +49,9 @@ export default function AboutPage() {
       <h2>The fine print</h2>
       <p>
         {APP_NAME} is free and has no ads. We are not affiliated with any university, and we are not
-        a party to any sublease made through the site. Read our <Link href="/terms">Terms</Link> and{' '}
-        <Link href="/privacy">Privacy Policy</Link>, or <Link href="/contact">contact us</Link>.
+        a party to any sublease made through the site. Read our{' '}
+        <AppLink href="/terms">Terms</AppLink> and <AppLink href="/privacy">Privacy Policy</AppLink>
+        , or <AppLink href="/contact">contact us</AppLink>.
       </p>
     </StaticPage>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { StaticPage } from '@/app/_components/static-page';
 import { APP_NAME } from '@/lib/app-config';
 
@@ -81,7 +81,7 @@ export default function TermsPage() {
       <p>
         Only post photos and text you own or have permission to use. If you believe something on{' '}
         {APP_NAME} infringes your copyright, send a notice through our{' '}
-        <Link href="/contact">contact page</Link> that includes:
+        <AppLink href="/contact">contact page</AppLink> that includes:
       </p>
       <ul>
         <li>
@@ -143,9 +143,9 @@ export default function TermsPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about these terms? <Link href="/contact">Contact us</Link>. See also our{' '}
-        <Link href="/privacy">Privacy Policy</Link>. {APP_NAME} is free: we charge no fees to post,
-        browse, or message.
+        Questions about these terms? <AppLink href="/contact">Contact us</AppLink>. See also our{' '}
+        <AppLink href="/privacy">Privacy Policy</AppLink>. {APP_NAME} is free: we charge no fees to
+        post, browse, or message.
       </p>
       <p>
         California users: you may contact the Complaint Assistance Unit of the Division of Consumer

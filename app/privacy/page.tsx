@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { StaticPage } from '@/app/_components/static-page';
 import { APP_NAME } from '@/lib/app-config';
 import { DELETED_USER_LABEL } from '@/lib/messaging-options';
@@ -73,8 +73,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Messages are visible to you and the other person in the conversation. Site staff may
-          review messages to investigate reports and enforce our <Link href="/terms">Terms</Link>;
-          every such review is logged.
+          review messages to investigate reports and enforce our{' '}
+          <AppLink href="/terms">Terms</AppLink>; every such review is logged.
         </li>
         <li>
           Site staff can see everything in your account to review listings and handle reports.
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Authorities or others when the law requires it,</strong> or when we need to
-          protect someone&apos;s safety or enforce our <Link href="/terms">Terms</Link>.
+          protect someone&apos;s safety or enforce our <AppLink href="/terms">Terms</AppLink>.
         </li>
       </ul>
 
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
       <h2>Updating your information</h2>
       <p>
         You can update your account details from Profile in your settings, and edit your listings at
-        any time. To correct anything else, <Link href="/contact">contact us</Link>.
+        any time. To correct anything else, <AppLink href="/contact">contact us</AppLink>.
       </p>
 
       <h2>Deleting your account</h2>
@@ -145,7 +145,7 @@ export default function PrivacyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions or requests about your information? <Link href="/contact">Contact us</Link>.
+        Questions or requests about your information? <AppLink href="/contact">Contact us</AppLink>.
       </p>
     </StaticPage>
   );

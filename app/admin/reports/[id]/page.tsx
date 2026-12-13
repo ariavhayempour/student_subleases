@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { ListingBadge } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { orAdminNotFound } from '@/app/_lib/guards';
@@ -44,9 +44,9 @@ export default async function AdminReportPage({ params }: AdminReportPageProps) 
             <>
               Reported by{' '}
               {report.reporter ? (
-                <Link href={`/admin/users/${report.reporter.id}`} prefetch={false} className={LINK}>
+                <AppLink href={`/admin/users/${report.reporter.id}`} className={LINK}>
                   {report.reporter.displayName}
-                </Link>
+                </AppLink>
               ) : (
                 'Deleted user'
               )}
@@ -97,9 +97,9 @@ export default async function AdminReportPage({ params }: AdminReportPageProps) 
         {target.type === 'listing' &&
           (target.listing ? (
             <div className="space-y-2 text-sm">
-              <Link href={`/admin/listings/${target.listing.id}`} className={LINK}>
+              <AppLink href={`/admin/listings/${target.listing.id}`} className={LINK}>
                 {target.listing.title}
-              </Link>
+              </AppLink>
               <div className="flex flex-wrap gap-2">
                 {listingBadges(target.listing).map((badge) => (
                   <ListingBadge key={badge.label} badge={badge} />
@@ -112,9 +112,9 @@ export default async function AdminReportPage({ params }: AdminReportPageProps) 
         {target.type === 'user' &&
           (target.user ? (
             <p className="text-sm">
-              <Link href={`/admin/users/${target.user.id}`} prefetch={false} className={LINK}>
+              <AppLink href={`/admin/users/${target.user.id}`} className={LINK}>
                 {target.user.displayName}
-              </Link>{' '}
+              </AppLink>{' '}
               · {USER_STATUS_LABELS[target.user.status]}
             </p>
           ) : (

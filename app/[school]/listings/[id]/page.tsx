@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { redirect } from 'next/navigation';
 import { cache, type ReactNode } from 'react';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
@@ -182,9 +182,9 @@ export default async function ListingPage({ params }: ListingPageProps) {
               Only you{listing.viewer === 'admin' ? ' (admin)' : ''} can see this page right now.
             </p>
             {listing.viewer === 'owner' && (
-              <Link href={`/listings/${listing.id}/edit`} className="font-bold text-school-link">
+              <AppLink href={`/listings/${listing.id}/edit`} className="font-bold text-school-link">
                 Edit listing
-              </Link>
+              </AppLink>
             )}
           </div>
         )}
@@ -306,12 +306,12 @@ export default async function ListingPage({ params }: ListingPageProps) {
                     />
                   )}
                   {listing.viewer === 'owner' && (
-                    <Link
+                    <AppLink
                       href={`/listings/${listing.id}/edit`}
                       className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full')}
                     >
                       Edit your listing
-                    </Link>
+                    </AppLink>
                   )}
                 </div>
               )}

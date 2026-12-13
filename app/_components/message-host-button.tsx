@@ -1,6 +1,6 @@
 import { SignUpButton } from '@clerk/nextjs';
 import { Lock, MessageSquare } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -38,12 +38,12 @@ export function MessageHostButton({
     );
   }
   return (
-    <Link
+    <AppLink
       href={conversationId ? `/messages/${conversationId}` : `/messages/new?listing=${listingId}`}
       className={buttonClass}
     >
       <MessageSquare aria-hidden="true" />
       {conversationId ? 'View conversation' : 'Message host'}
-    </Link>
+    </AppLink>
   );
 }

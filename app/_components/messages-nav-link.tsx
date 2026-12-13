@@ -1,7 +1,7 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useIsCurrent } from '@/app/_components/header-nav';
 import { useMessaging } from '@/app/_components/messaging-provider';
 
@@ -9,7 +9,7 @@ export function MessagesNavLink({ className }: { className?: string }) {
   const { unreadCount } = useMessaging();
   const isCurrent = useIsCurrent();
   return (
-    <Link
+    <AppLink
       href="/messages"
       aria-label={unreadCount > 0 ? `Messages, ${unreadCount} unread` : undefined}
       aria-current={isCurrent('/messages') ? 'page' : undefined}
@@ -25,6 +25,6 @@ export function MessagesNavLink({ className }: { className?: string }) {
           {unreadCount}
         </span>
       )}
-    </Link>
+    </AppLink>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useClerk, useUser } from '@clerk/nextjs';
 import { LogOut, Settings, UserRound } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { DropdownMenu } from 'radix-ui';
 
 const ITEM =
@@ -41,10 +41,10 @@ export function AccountMenu() {
           </div>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Item asChild className={ITEM}>
-            <Link href="/settings">
+            <AppLink href="/settings">
               <Settings aria-hidden="true" className="size-4 text-ink-2" />
               Settings
-            </Link>
+            </AppLink>
           </DropdownMenu.Item>
           <DropdownMenu.Item className={ITEM} onSelect={() => openUserProfile()}>
             <UserRound aria-hidden="true" className="size-4 text-ink-2" />
