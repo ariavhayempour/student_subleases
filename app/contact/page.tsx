@@ -1,6 +1,6 @@
 import { CircleAlert, Flag, ShieldAlert } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { BoardBand, BoardWork } from '@/app/_components/board-band';
 import { APP_NAME } from '@/lib/app-config';
 import { DEFAULT_CONTACT_TOPIC, parseContactTopic } from '@/lib/validation/contact';
@@ -44,9 +44,9 @@ export default async function ContactPage({ searchParams }: PageProps<'/contact'
                 <span>
                   <b className="block">How the site works</b>
                   See{' '}
-                  <Link href="/about" className="font-bold text-school-link underline">
+                  <AppLink href="/about" className="font-bold text-school-link underline">
                     how {APP_NAME} works
-                  </Link>
+                  </AppLink>
                   .
                 </span>
               </li>

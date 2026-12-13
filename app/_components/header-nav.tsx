@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { usePathname } from 'next/navigation';
 import { useThemeSchool } from '@/app/_components/school-theme';
 import { cn } from '@/lib/utils';
@@ -26,14 +26,14 @@ export function HeaderNavLinks({ variant = 'bar' }: { variant?: 'bar' | 'menu' }
   const browse = school ? `/${school.slug}` : '/';
   const links = [{ href: browse, label: 'Browse' }, ...LINKS];
   return links.map((link) => (
-    <Link
+    <AppLink
       key={link.label}
       href={link.href}
       aria-current={isCurrent(link.href) && link.href !== '/' ? 'page' : undefined}
       className={cn(variant === 'bar' ? HEADER_LINK : 'text-ink aria-[current=page]:font-bold')}
     >
       {link.label}
-    </Link>
+    </AppLink>
   ));
 }
 
@@ -42,16 +42,16 @@ export function CurrentLink({
   className,
   children,
   ...rest
-}: React.ComponentProps<typeof Link> & { href: string }) {
+}: React.ComponentProps<typeof AppLink> & { href: string }) {
   const isCurrent = useIsCurrent();
   return (
-    <Link
+    <AppLink
       href={href}
       aria-current={isCurrent(href) ? 'page' : undefined}
       className={className}
       {...rest}
     >
       {children}
-    </Link>
+    </AppLink>
   );
 }

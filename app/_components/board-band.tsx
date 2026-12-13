@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import type { CSSProperties, ReactNode } from 'react';
 import { schoolThemeStyle } from '@/lib/school-theme';
 import { cn } from '@/lib/utils';
@@ -47,13 +47,13 @@ export function BoardBand({
             className={`pin pin-${pin} top-2 left-1/2 size-[18px] -ml-[9px]`}
           />
           {back && (
-            <Link
+            <AppLink
               href={back.href}
               className="mb-2.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-ink-2 no-underline hover:text-ink hover:underline"
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
               {back.label}
-            </Link>
+            </AppLink>
           )}
           <h1 className="board-display text-[clamp(1.9rem,3.4vw,2.75rem)] leading-none text-balance">
             {accessibleTitle ? (

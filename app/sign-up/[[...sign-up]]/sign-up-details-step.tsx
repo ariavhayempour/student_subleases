@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleAlert, LoaderCircle } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useEffect, useRef } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -126,9 +126,9 @@ export function SignUpDetailsStep({
               {errors.email.type === EMAIL_TAKEN_ERROR ? (
                 <span>
                   {errors.email.message}{' '}
-                  <Link href={signInHref} className="font-bold underline underline-offset-3">
+                  <AppLink href={signInHref} className="font-bold underline underline-offset-3">
                     Sign in instead
-                  </Link>
+                  </AppLink>
                   .
                 </span>
               ) : (
@@ -174,21 +174,21 @@ export function SignUpDetailsStep({
         />
         <span>
           I agree to the{' '}
-          <Link
+          <AppLink
             href="/terms"
             target="_blank"
             className="font-bold text-ink underline underline-offset-3 hover:no-underline"
           >
             Terms of Use
-          </Link>{' '}
+          </AppLink>{' '}
           and{' '}
-          <Link
+          <AppLink
             href="/privacy"
             target="_blank"
             className="font-bold text-ink underline underline-offset-3 hover:no-underline"
           >
             Privacy Policy
-          </Link>
+          </AppLink>
         </span>
       </label>
       {errors.legalAccepted && (
@@ -217,12 +217,12 @@ export function SignUpDetailsStep({
       </Button>
       <p className="mt-5 border-t border-line pt-4 text-[14.5px] text-ink-2">
         Already have an account?{' '}
-        <Link
+        <AppLink
           href={signInHref}
           className="font-bold text-ink underline underline-offset-3 hover:no-underline"
         >
           Sign in
-        </Link>
+        </AppLink>
       </p>
     </form>
   );

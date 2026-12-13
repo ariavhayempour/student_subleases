@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { orAdminNotFound } from '@/app/_lib/guards';
 import { getActor } from '@/server/auth/get-actor';
 import { getAdminCounts } from '@/server/services/admin-listings';
@@ -37,9 +37,8 @@ export default async function AdminOverviewPage() {
       <ul className="grid grid-cols-2 gap-4">
         {queues.map((queue) => (
           <li key={queue.href}>
-            <Link
+            <AppLink
               href={queue.href}
-              prefetch={false}
               className="flex items-center gap-5 rounded-md border border-line p-5 text-ink no-underline transition-colors hover:border-ink-3"
             >
               <span className="font-display text-[3.5rem] leading-none font-extrabold tabular-nums">
@@ -50,7 +49,7 @@ export default async function AdminOverviewPage() {
                 <span className="text-sm text-ink-2">{queue.note}</span>
               </span>
               <ArrowRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
-            </Link>
+            </AppLink>
           </li>
         ))}
       </ul>

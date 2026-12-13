@@ -1,5 +1,5 @@
 import { CirclePause } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { MESSAGING_PAUSED } from '@/lib/messaging-options';
 
 export function PausedNotice() {
@@ -10,12 +10,12 @@ export function PausedNotice() {
         <p className="text-ink">{MESSAGING_PAUSED}</p>
         <p className="mt-0.5 text-ink-2">
           Think this is a mistake?{' '}
-          <Link
+          <AppLink
             href="/contact"
             className="font-semibold text-ink underline decoration-line-2 hover:decoration-ink"
           >
             Contact us
-          </Link>
+          </AppLink>
         </p>
       </div>
     </div>

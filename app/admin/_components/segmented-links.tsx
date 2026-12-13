@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { cn } from '@/lib/utils';
 
 type SegmentedLinksProps = {
@@ -13,10 +13,9 @@ export function SegmentedLinks({ label, options, current }: SegmentedLinksProps)
       {options.map((option) => {
         const active = option.key === current;
         return (
-          <Link
+          <AppLink
             key={option.key}
             href={option.href}
-            prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'border-line-2 bg-background px-3.5 py-2 text-[13px] font-semibold text-ink no-underline [&+a]:border-l',
@@ -24,7 +23,7 @@ export function SegmentedLinks({ label, options, current }: SegmentedLinksProps)
             )}
           >
             {option.label}
-          </Link>
+          </AppLink>
         );
       })}
     </nav>

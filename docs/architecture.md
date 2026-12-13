@@ -46,6 +46,24 @@ public/landing/      landing-page photos (WebP + metadata JSON)
 - UI is desktop-first and responsive; admin pages are desktop-only.
 - Dependencies are limited to the stack below; adding one needs owner approval.
 
+## Links
+
+Every page is rendered per request, because the root layout reads auth to pick the school theme.
+Vercel bills every `next/link` prefetch as a function invocation plus a proxy (Clerk) run, both
+counted as Fluid Active CPU. One home-page view used to trigger about a dozen of them, for header,
+footer and school-strip links nobody clicked.
+
+Those prefetches bought no speed, either. With no `loading.tsx` and Partial Prefetching off, a
+prefetch of a dynamic route returns only the route tree (about 200 bytes), so the click still
+waits for a full server render.
+
+- Use `AppLink` (`app/_components/app-link.tsx`) for every link. It is `next/link` with
+  prefetching always off, and it takes no `prefetch` prop.
+- Lint (`no-restricted-imports`) rejects `next/link` everywhere else; type-only imports are allowed.
+- Revisit this if routes gain `loading.tsx` or the app adopts Partial Prefetching: then a prefetch
+  carries real content and an intent (hover) prefetch may be worth its cost.
+- Prefetching runs only in production builds, so check link behavior with `pnpm build && pnpm start`.
+
 ## Tech stack
 
 - TypeScript (strict), Next.js App Router on Vercel (incl. Vercel Cron), Node >= 22.18, pnpm 12

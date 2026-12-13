@@ -9,7 +9,7 @@ import {
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { redirect } from 'next/navigation';
 import { JsonLd } from '@/app/_components/json-ld';
 import { LandingPreview } from '@/app/_components/landing-preview';
@@ -222,9 +222,9 @@ export default async function HomePage() {
             <div className="mt-4 flex justify-between gap-3 text-[13px] font-semibold text-ink-2">
               <span>
                 Questions?{' '}
-                <Link href="/contact" className="text-ink underline">
+                <AppLink href="/contact" className="text-ink underline">
                   Contact us
-                </Link>
+                </AppLink>
               </span>
               <span>Posted for all students</span>
             </div>
@@ -244,9 +244,9 @@ export default async function HomePage() {
             </h2>
             <p className="mt-[18px] max-w-[32ch] text-[17px] text-ink-2">
               Something else?{' '}
-              <Link href="/contact" className="text-ink underline">
+              <AppLink href="/contact" className="text-ink underline">
                 Send us a note
-              </Link>{' '}
+              </AppLink>{' '}
               and we’ll get back to you.
             </p>
             <p
@@ -279,9 +279,9 @@ export default async function HomePage() {
               </summary>
               <p className="mb-[22px] max-w-[64ch] text-[16.5px] text-ink-2">
                 Tell us which school on the{' '}
-                <Link href="/contact?topic=add-school" className="text-ink underline">
+                <AppLink href="/contact?topic=add-school" className="text-ink underline">
                   contact page
-                </Link>
+                </AppLink>
                 .
               </p>
             </details>
@@ -301,7 +301,7 @@ export default async function HomePage() {
           <p className="mx-auto mt-3.5 max-w-[44ch] text-[17px] text-ink-2">
             Free for students. New listings go live after a short review period.
           </p>
-          <Link
+          <AppLink
             href="/sign-up"
             className="group mt-6 inline-flex h-[52px] items-center justify-center gap-2.5 rounded-[5px] border-[1.5px] border-ink bg-ink px-[22px] text-[17px] font-bold text-white no-underline transition-[transform,box-shadow] duration-200 ease-out-expo hover:-translate-y-px hover:shadow-[0_8px_16px_-8px_rgb(26_20_16/0.6)]"
           >
@@ -310,12 +310,12 @@ export default async function HomePage() {
               aria-hidden="true"
               className="size-[18px] transition-transform duration-200 ease-out-expo group-hover:translate-x-[3px]"
             />
-          </Link>
+          </AppLink>
           <p className="mt-4 text-[15px]">
             Don’t see your school?{' '}
-            <Link href="/contact?topic=add-school" className="font-bold text-ink underline">
+            <AppLink href="/contact?topic=add-school" className="font-bold text-ink underline">
               Tell us
-            </Link>
+            </AppLink>
           </p>
         </div>
       </section>

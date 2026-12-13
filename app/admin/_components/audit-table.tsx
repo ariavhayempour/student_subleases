@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { LocalTime } from '@/app/_components/local-time';
 import { ACTION_LABELS, summarizeSnapshot } from '@/lib/audit-labels';
 import { auditActorLabel } from '@/lib/moderation-options';
@@ -18,9 +18,9 @@ function AuditTargetLink({ entry }: { entry: AuditEntry }) {
   // A deleted listing has no page left to open.
   if (!base || entry.action === 'deleted_listing') return <span>{label}</span>;
   return (
-    <Link href={`${base}/${entry.targetId}`} prefetch={false} className={LINK}>
+    <AppLink href={`${base}/${entry.targetId}`} className={LINK}>
       {label}
-    </Link>
+    </AppLink>
   );
 }
 

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { Button } from '@/components/ui/button';
 
 export default function NotFound() {
@@ -14,7 +14,7 @@ export default function NotFound() {
           This page may have been taken down, or the link is wrong.
         </p>
         <Button asChild variant="ink" className="mt-7 h-11 px-5">
-          <Link href="/">Go home</Link>
+          <AppLink href="/">Go home</AppLink>
         </Button>
       </div>
     </main>

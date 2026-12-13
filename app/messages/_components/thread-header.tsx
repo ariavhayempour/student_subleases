@@ -1,6 +1,6 @@
 import { ArrowUpRight, Lock } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { DELETED_USER_LABEL, REMOVED_LISTING_LABEL } from '@/lib/messaging-options';
 import type { Participant, ThreadListing } from '@/server/services/messaging-reads';
 import { ThreadMenu } from './thread-menu';
@@ -44,13 +44,13 @@ export function ThreadHeader({
           {listing === null ? (
             REMOVED_LISTING_LABEL
           ) : listing.linkable ? (
-            <Link
+            <AppLink
               href={`/${listing.schoolSlug}/listings/${listing.id}`}
               className="inline-flex max-w-full items-center gap-1 font-semibold text-school-link"
             >
               <span className="truncate">{listing.title}</span>
               <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
-            </Link>
+            </AppLink>
           ) : (
             listing.title
           )}

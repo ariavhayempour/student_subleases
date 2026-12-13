@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { usePathname } from 'next/navigation';
 
 const FOOTER_LINKS = [
@@ -24,9 +24,9 @@ export function SiteFooter() {
           <ul className="flex flex-wrap gap-x-5 gap-y-1 font-semibold sm:justify-end">
             {FOOTER_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="text-ink no-underline hover:underline">
+                <AppLink href={link.href} className="text-ink no-underline hover:underline">
                   {link.label}
-                </Link>
+                </AppLink>
               </li>
             ))}
           </ul>

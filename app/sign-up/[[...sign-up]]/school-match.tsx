@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { schoolThemeStyle } from '@/lib/school-theme';
 import { UNSERVED_SCHOOL_MESSAGE } from '@/lib/validation/sign-up';
 import type { SignUpSchool } from '@/server/services/schools';
@@ -21,12 +21,12 @@ export function SchoolMatch({ school }: { school: SignUpSchool | null }) {
       <div className="mt-2.5 rounded-[5px] border-[1.5px] border-bad/30 bg-bad-bg px-3 py-2.5 text-[13.5px] text-ink-2">
         <strong className="block text-sm text-bad">{UNSERVED_SCHOOL_MESSAGE}</strong>
         We add schools one at a time.{' '}
-        <Link
+        <AppLink
           href="/contact?topic=add-school"
           className="font-bold text-ink underline underline-offset-3 hover:no-underline"
         >
           Tell us your school
-        </Link>{' '}
+        </AppLink>{' '}
         and we&apos;ll let you know when it&apos;s live.
       </div>
     );

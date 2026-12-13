@@ -12,7 +12,7 @@ import type {
   SymbolLayerSpecification,
 } from 'mapbox-gl';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MapGL, {
   Layer,
@@ -401,7 +401,7 @@ export default function BrowseMapView({
             className="listing-popup"
           >
             {selected.length === 1 ? (
-              <Link
+              <AppLink
                 href={`/${schoolSlug}/listings/${selected[0].id}`}
                 className="block w-52 text-ink no-underline hover:underline"
               >
@@ -420,7 +420,7 @@ export default function BrowseMapView({
                   {formatRent(selected[0].rentCents)}
                 </p>
                 <p className="truncate text-sm font-semibold">{selected[0].title}</p>
-              </Link>
+              </AppLink>
             ) : (
               <div className="w-52">
                 <p className="font-display text-base font-extrabold text-ink">
@@ -429,7 +429,7 @@ export default function BrowseMapView({
                 <ul className="mt-1 max-h-60 overflow-y-auto">
                   {selected.map((pin) => (
                     <li key={pin.id}>
-                      <Link
+                      <AppLink
                         href={`/${schoolSlug}/listings/${pin.id}`}
                         className="block py-1 text-ink no-underline hover:underline"
                       >
@@ -437,7 +437,7 @@ export default function BrowseMapView({
                           {formatRent(pin.rentCents)}
                         </span>
                         <span className="block truncate text-sm">{pin.title}</span>
-                      </Link>
+                      </AppLink>
                     </li>
                   ))}
                 </ul>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { LocalTime } from '@/app/_components/local-time';
 import { cn } from '@/lib/utils';
 import type { AdminConversationView } from '@/server/services/admin-conversations';
@@ -9,9 +9,9 @@ type AdminThreadProps = { conversation: AdminConversationView; highlightMessageI
 function Person({ person }: { person: AdminConversationView['host'] }) {
   if (!person) return <span>Deleted user</span>;
   return (
-    <Link href={`/admin/users/${person.id}`} prefetch={false} className={LINK}>
+    <AppLink href={`/admin/users/${person.id}`} className={LINK}>
       {person.displayName}
-    </Link>
+    </AppLink>
   );
 }
 
@@ -27,9 +27,9 @@ export function AdminThread({ conversation, highlightMessageId }: AdminThreadPro
       <header className="space-y-1 border-b border-line bg-surface-2 px-5 py-3.5 text-sm">
         <p className="text-[15px] font-semibold">
           {listing ? (
-            <Link href={`/admin/listings/${listing.id}`} className={LINK}>
+            <AppLink href={`/admin/listings/${listing.id}`} className={LINK}>
               {listing.title}
-            </Link>
+            </AppLink>
           ) : (
             'Listing removed'
           )}

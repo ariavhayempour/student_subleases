@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { ListingBadge, Tag } from '@/app/_components/listing-badge';
 import { LocalTime } from '@/app/_components/local-time';
 import { TermTimelineBar } from '@/app/_components/term-timeline';
@@ -173,9 +173,9 @@ export default async function AdminListingPage({ params }: AdminListingPageProps
               Owner
             </h2>
             <p>
-              <Link href={`/admin/users/${owner.id}`} prefetch={false} className={LINK}>
+              <AppLink href={`/admin/users/${owner.id}`} className={LINK}>
                 {owner.displayName}
-              </Link>
+              </AppLink>
             </p>
             <p className="text-ink-2">
               Joined {formatMonthYear(owner.joinedAt)} · {USER_STATUS_LABELS[owner.status]} ·{' '}
@@ -192,9 +192,9 @@ export default async function AdminListingPage({ params }: AdminListingPageProps
           <RowList>
             {view.reports.map((report) => (
               <Row key={report.id}>
-                <Link href={`/admin/reports/${report.id}`} prefetch={false} className={LINK}>
+                <AppLink href={`/admin/reports/${report.id}`} className={LINK}>
                   {ADMIN_REPORT_REASON_LABELS[report.reason]}
-                </Link>
+                </AppLink>
                 <Dot />
                 <LocalTime iso={report.createdAt.toISOString()} className="text-ink-2" />
                 <Dot />

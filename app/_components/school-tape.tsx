@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { useMediaQuery } from '@/app/_lib/use-media-query';
 import { APP_NAME } from '@/lib/app-config';
@@ -122,7 +122,7 @@ function TapeSegment({
   } as CSSProperties;
   return (
     <li style={style} className={cn('shrink-0', className)}>
-      <Link
+      <AppLink
         href={`/${school.slug}`}
         tabIndex={repeat ? -1 : undefined}
         className="flex h-14 items-center gap-2.5 bg-(--seg) px-7 font-display text-[19px] font-extrabold tracking-[0.04em] whitespace-nowrap text-(--seg-mark) uppercase no-underline transition-[filter] duration-200 hover:brightness-110 focus-visible:outline-(--seg-mark) focus-visible:-outline-offset-8 sm:h-[68px] sm:gap-3.5 sm:px-11 sm:text-[21px]"
@@ -134,7 +134,7 @@ function TapeSegment({
         </span>
         <ArrowRight aria-hidden="true" className="size-4 shrink-0 sm:size-[18px]" />
         <span className="sr-only">{`, browse ${school.name} listings`}</span>
-      </Link>
+      </AppLink>
     </li>
   );
 }

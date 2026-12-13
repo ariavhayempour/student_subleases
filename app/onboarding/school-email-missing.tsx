@@ -1,7 +1,7 @@
 'use client';
 
 import { useClerk } from '@clerk/nextjs';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 export type SchoolEmailProblem = 'missing' | 'taken' | 'lookup-failed';
@@ -33,9 +33,9 @@ export function SchoolEmailMissing({ problem }: { problem: SchoolEmailProblem })
       <p className="mt-1.5 max-w-[60ch] text-ink-2">{COPY[problem].body}</p>
       <div className="mt-6 flex flex-wrap items-center gap-4">
         {lookupFailed && (
-          <Link href="/onboarding" className={buttonVariants({ variant: 'ink', size: 'lg' })}>
+          <AppLink href="/onboarding" className={buttonVariants({ variant: 'ink', size: 'lg' })}>
             Try again
-          </Link>
+          </AppLink>
         )}
         <Button
           type="button"
@@ -45,9 +45,12 @@ export function SchoolEmailMissing({ problem }: { problem: SchoolEmailProblem })
         >
           Sign out
         </Button>
-        <Link href="/contact" className="text-sm font-bold text-ink underline underline-offset-3">
+        <AppLink
+          href="/contact"
+          className="text-sm font-bold text-ink underline underline-offset-3"
+        >
           Contact us
-        </Link>
+        </AppLink>
       </div>
     </div>
   );

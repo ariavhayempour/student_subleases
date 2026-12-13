@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { cn } from '@/lib/utils';
 import type { SchoolSummary } from '@/server/services/schools';
 
@@ -23,10 +23,9 @@ export function SchoolFilter({ school, schools, hrefFor }: SchoolFilterProps) {
       {options.map((option) => {
         const active = option.slug === school;
         return (
-          <Link
+          <AppLink
             key={option.slug || 'all'}
             href={hrefFor(option.slug)}
-            prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'flex items-center gap-2 border-line-2 bg-background px-3.5 py-2 text-[13px] font-semibold text-ink no-underline [&+a]:border-l',
@@ -49,7 +48,7 @@ export function SchoolFilter({ school, schools, hrefFor }: SchoolFilterProps) {
               />
             )}
             {option.label}
-          </Link>
+          </AppLink>
         );
       })}
     </nav>

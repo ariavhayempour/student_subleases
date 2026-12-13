@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft } from 'lucide-react';
-import Link from 'next/link';
+import { AppLink } from '@/app/_components/app-link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
@@ -46,13 +46,13 @@ export function MessagesShell({ inbox, children }: MessagesShellProps) {
               className={cn('min-w-0 flex-1 flex-col md:flex', inThread ? 'flex' : 'hidden')}
             >
               {inThread && (
-                <Link
+                <AppLink
                   href="/messages"
                   className="flex items-center gap-1 border-b border-line px-4 py-2.5 text-sm font-bold text-ink no-underline md:hidden"
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" />
                   Back to messages
-                </Link>
+                </AppLink>
               )}
               <div className="min-h-0 flex-1">{children}</div>
             </section>
