@@ -166,7 +166,7 @@ function ReportForm({ title, targetType, targetId, onClose, onBusy }: ReportForm
               onChange={(event) => setDetails(event.target.value)}
               aria-invalid={fieldErrors.details ? true : undefined}
               aria-describedby={fieldErrors.details ? `${id}-details-error` : undefined}
-              className="w-full rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 py-2 text-sm text-ink outline-none hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20"
+              className="w-full rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 py-2 text-base text-ink outline-none hover:border-ink-3 md:text-sm focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20"
             />
             <FieldError id={`${id}-details-error`} message={fieldErrors.details} />
           </div>

@@ -33,7 +33,7 @@ import {
 } from '@/lib/validation/search';
 
 const selectClass =
-  'h-[42px] w-full cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-line-2 bg-white pr-9 pl-3 text-sm text-ink hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20 focus-visible:outline-none';
+  'h-[42px] w-full cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-line-2 bg-white pr-9 pl-3 text-base text-ink hover:border-ink-3 md:text-sm focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20 focus-visible:outline-none';
 const checkClass = 'size-4 accent-school';
 const GENDER_OPTIONS = ['women', 'men', 'nonbinary_friendly'] as const;
 const BAR_KEYS = ['q', 'sort', 'bounds'];
@@ -304,8 +304,8 @@ export function BrowseFilters({ schoolSlug, filters }: BrowseFiltersProps) {
               </select>
             </Select>
           </div>
-          <div className="flex flex-col justify-end gap-2.5 text-sm text-ink">
-            <label className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-x-2.5 text-sm text-ink sm:flex sm:flex-col sm:justify-end md:gap-y-2.5">
+            <label className="flex items-center gap-2 max-md:min-h-11">
               <input
                 type="checkbox"
                 name="furnished"
@@ -315,7 +315,7 @@ export function BrowseFilters({ schoolSlug, filters }: BrowseFiltersProps) {
               />
               Furnished
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex items-center gap-2 max-md:min-h-11">
               <input
                 type="checkbox"
                 name="privateBath"
@@ -330,9 +330,9 @@ export function BrowseFilters({ schoolSlug, filters }: BrowseFiltersProps) {
             <legend className="float-left mb-3 w-full text-[13px] font-bold text-ink">
               Amenities
             </legend>
-            <div className="clear-left grid gap-2.5 text-sm text-ink sm:grid-cols-3 lg:grid-cols-5">
+            <div className="clear-left grid grid-cols-2 gap-x-2.5 text-sm text-ink sm:grid-cols-3 md:gap-y-2.5 lg:grid-cols-5">
               {FILTERABLE_AMENITIES.map((amenity) => (
-                <label key={amenity} className="flex items-center gap-2">
+                <label key={amenity} className="flex items-center gap-2 max-md:min-h-11">
                   <input
                     type="checkbox"
                     name="amenity"

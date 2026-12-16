@@ -36,10 +36,12 @@ export function ThreadMenu({ otherUserId, otherName, blocked }: ThreadMenuProps)
       <details ref={menu} className="relative">
         <summary
           ref={summary}
-          className="grid size-9 cursor-pointer list-none place-items-center rounded-[5px] border-[1.5px] border-line-2 bg-white text-ink hover:border-ink-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden"
+          className="group grid size-9 cursor-pointer list-none place-items-center rounded-[5px] max-md:-m-1 max-md:size-11 [&::-webkit-details-marker]:hidden"
         >
           <span className="sr-only">Conversation options</span>
-          <MoreHorizontal aria-hidden="true" className="size-5" />
+          <span className="grid size-9 place-items-center rounded-[5px] border-[1.5px] border-line-2 bg-white text-ink group-hover:border-ink-3 group-hover:bg-surface-2">
+            <MoreHorizontal aria-hidden="true" className="size-5" />
+          </span>
         </summary>
         <div className="absolute right-0 z-20 mt-1.5 w-52 rounded-[5px] border border-line bg-white p-1.5 shadow-[0_10px_30px_-8px_rgb(40_20_5/0.35)]">
           <button
