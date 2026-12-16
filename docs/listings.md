@@ -125,3 +125,13 @@ The listing page shows **Message host** to visitors (owners and admins see no bu
 **View conversation** when `conversationId` is set. Signed out it is a locked "Sign in to message
 host"; another school's student gets it disabled with a lock. `/messages`, `/messages/new?listing=<id>`, and
 `/messages/[id]` are described in `messaging.md`.
+
+## Photo order on the form
+
+The first photo is the cover; there is no separate cover control. Tiles reorder with a 5px mouse
+drag (`MouseSensor`), a 250ms touch hold (`TouchSensor`, 5px tolerance) or the keyboard. The tile
+has no `touch-action: none`, so a plain swipe that starts on a photo scrolls the page; only a held
+press lifts the photo, and the drag then blocks scrolling. Remove has a 44px-tall tap area on
+every width. `e2e/listing-form.spec.ts` covers the mouse drag; `e2e/mobile.spec.ts` covers the
+scrollable tile, the Remove tap area and the hint. The touch hold itself is checked on real
+phones.
