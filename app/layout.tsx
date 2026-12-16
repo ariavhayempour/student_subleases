@@ -1,7 +1,7 @@
 import { ClerkProvider } from '@clerk/nextjs';
 import { shadcn } from '@clerk/ui/themes';
 import { Analytics } from '@vercel/analytics/next';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Geist_Mono, Gochi_Hand, Hanken_Grotesk } from 'next/font/google';
 import { MessagingProvider } from '@/app/_components/messaging-provider';
 import { SiteFooter } from '@/app/_components/site-footer';
@@ -41,6 +41,9 @@ const geistMono = Geist_Mono({
 
 const DESCRIPTION = 'Sublease your place to other students, or find one near campus.';
 
+// Android Chrome shrinks the page for the keyboard; iOS is handled by the messages typing state.
+export const viewport: Viewport = { interactiveWidget: 'resizes-content' };
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
@@ -78,6 +81,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                 lineHeight: 1.1,
               },
               buttonArrowIcon: 'hidden',
+              // 16px field text on phones stops iOS Safari zooming in on focus.
+              formFieldInput: { '@media (max-width: 47.99rem)': { fontSize: '1rem' } },
+              otpCodeFieldInput: { '@media (max-width: 47.99rem)': { fontSize: '1rem' } },
             },
           }}
           signInUrl="/sign-in"

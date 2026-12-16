@@ -109,6 +109,8 @@ test('a renter messages a host, they reply live, and the host blocks the renter'
   await renterPage.getByRole('link', { name: 'Message host' }).click();
   await expect(renterPage).toHaveURL(/\/messages\/new\?listing=/);
   await expect(renterPage.getByText(SAFETY_NOTICE)).toBeVisible();
+  await renterPage.getByRole('textbox', { name: 'Message' }).focus();
+  await expect(renterPage.getByText(SAFETY_NOTICE)).toBeVisible();
 
   await renterPage.getByRole('textbox', { name: 'Message' }).fill(RENTER_MESSAGE);
   await renterPage.getByRole('textbox', { name: 'Message' }).press('Enter');

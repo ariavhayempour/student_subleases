@@ -247,6 +247,61 @@ Live delivery is a convenience on top of the database, which is the source of tr
   `moderation.md`.
 - `/settings` lists everyone you have blocked with an **Unblock** button.
 
+## Phones and the keyboard
+
+On a phone (below `md`), opening the keyboard in a conversation must leave the message box and the
+newest message visible. Browsers disagree on what the keyboard does to the page, so two pieces
+work together:
+
+- **Android Chrome** honors `interactive-widget=resizes-content` (the `viewport` export in
+  `app/layout.tsx`): the whole page shrinks to the area above the keyboard, so `100dvh` already
+  fits. This applies site-wide, which the real-phone pass checks on the listing form, contact form
+  and filters.
+- **iOS Safari** ignores that setting and overlays the keyboard. `useTypingViewport`
+  (`app/messages/_components/typing-state.ts`, called by `MessagesShell`) reads
+  `window.visualViewport` instead: while typing it writes the visible height to `--typing-h` on
+  `<html>` and calls `window.scrollTo(0, 0)` on every `visualViewport` resize and scroll, to undo
+  iOS shifting the page up under the keyboard. It reads `visualViewport` on Android too, where the
+  height already matches the page, so dropping the setting later needs no rework.
+
+The **typing flag** is `data-typing` on `<html>`. The composer sets it on focus (`startTyping`, a
+no-op unless `(max-width: 47.99rem)` matches) and two rules in `app/globals.css` react to it:
+`[data-site-header]` is hidden, and `[data-messages-shell]` takes `height: var(--typing-h, 100dvh)`
+(no 4rem header to subtract). Back to messages and the thread header stay.
+
+The flag clears when:
+
+- **Blur:** `stopTypingAfterTap` waits for the tap that blurred the box to finish (the next
+  `click`, or 300 ms when there is none, such as iOS's Done key) before clearing. Clearing on blur
+  itself brings the 64px header back mid-tap, so the tapped control (e.g. Back to messages) moves
+  out from under the finger and the click misses. Focusing the box again cancels the pending clear.
+- **A successful send:** the composer skips its usual refocus, blurs the box and clears the flag,
+  so the keyboard closes. Replies on this site are not instant, so a send usually ends the
+  exchange (owner decision). A failed send keeps today's behavior: the box keeps the text and
+  focus, and the flag stays.
+
+Two details keep the header from flashing out and back during a send. On a phone, the Send button
+cancels its `mousedown`, so tapping it leaves focus (and the keyboard) in the box. And the box is
+disabled while sending, which blurs it; the composer's `sending` ref makes that blur skip
+`stopTypingAfterTap`, so a send slower than the 300 ms fallback doesn't end the typing view. The
+flag then ends only through the success path above.
+
+- **The page crosses `md`** (rotation, resize): `useTypingViewport` clears it, so a desktop-width
+  page never loses its header.
+- **Unmount:** both the composer and the shell clear it, so leaving a conversation never strands a
+  headerless page.
+
+`ThreadPanel` keeps the log pinned to the newest message when it shrinks: a `ResizeObserver` on
+the log scrolls to the bottom if the reader was already at the bottom (`pinned`). Desktop is
+untouched: nothing sets the flag at `md` and up.
+
+The **safety note** on phones shows pinned when a conversation opens (`ThreadPanel` or
+`NewConversationPanel`) and hides on the first focus of the message box, for the rest of that
+visit: it does not return on blur, after Send or on the next tap. Each panel holds the dismissal in
+state, and opening the conversation again remounts the panel (`ThreadPanel` is keyed by thread
+id), so the note shows again. A conversation with no message box (paused, blocked, deleted user)
+never hides it. On `md` and up it stays pinned as before.
+
 ## Decisions that can look like bugs
 
 - **A conversation row appears only with the first message.** Opening `/messages/new` never
