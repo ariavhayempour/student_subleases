@@ -18,7 +18,13 @@ export async function signInTestUser(
   await clerk.signIn({ page, signInParams: { strategy: 'email_code', identifier: email } });
   const userId = await page.evaluate(() => window.Clerk?.user?.id ?? '');
   expect(userId).not.toBe('');
-  await page.goto('/'); // creates the users row so the exempt flag has something to update
+  await page.goto('/').catch(async (error: unknown) => {
+    // WebKit: Clerk's post-sign-in refresh can redirect first, and that signed-in render also counts.
+    if (!(error instanceof Error) || !error.message.includes('interrupted by another navigation')) {
+      throw error;
+    }
+    await page.waitForLoadState('load');
+  }); // creates the users row so the exempt flag has something to update
   if (exempt) await markSchoolEmailExempt(userId);
   return userId;
 }

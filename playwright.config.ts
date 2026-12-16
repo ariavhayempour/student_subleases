@@ -13,7 +13,23 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   globalSetup: './e2e/global-setup.ts',
   use: { baseURL: 'http://localhost:3000', trace: 'retain-on-failure' },
-  projects: [{ name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'desktop-chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /mobile\.spec\.ts/,
+    },
+    {
+      name: 'mobile-safari',
+      use: { ...devices['iPhone SE (3rd gen)'] },
+      testMatch: /mobile\.spec\.ts/,
+    },
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 5'], viewport: { width: 375, height: 727 } },
+      testMatch: /mobile\.spec\.ts/,
+    },
+  ],
   webServer: {
     command: process.env.CI ? 'pnpm start' : 'pnpm dev',
     url: 'http://localhost:3000',
