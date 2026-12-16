@@ -132,6 +132,5 @@ The first photo is the cover; there is no separate cover control. Tiles reorder 
 drag (`MouseSensor`), a 250ms touch hold (`TouchSensor`, 5px tolerance) or the keyboard. The tile
 has no `touch-action: none`, so a plain swipe that starts on a photo scrolls the page; only a held
 press lifts the photo, and the drag then blocks scrolling. Remove has a 44px-tall tap area on
-every width. `e2e/listing-form.spec.ts` covers the mouse drag; `e2e/mobile.spec.ts` covers the
-scrollable tile, the Remove tap area and the hint. The touch hold itself is checked on real
-phones.
+every width. `e2e/listing-form.spec.ts` covers the mouse drag; the touch hold, the scrollable
+tile and the Remove tap area are checked on real phones.

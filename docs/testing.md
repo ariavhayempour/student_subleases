@@ -195,51 +195,16 @@ assets do not.
 - **Rate limits:** `e2e/global-setup.ts` truncates `rate_limit_counters` (`resetRateLimits`);
   `fillRateLimit` (`e2e/helpers/rate-limits.ts`) fills the current and next windows for rate-limit
   specs.
-- Every spec runs on desktop Chrome (`desktop-chromium`; the site is desktop-first), and
-  `e2e/mobile.spec.ts` runs on two phone projects (see Phone projects). Tests run serially
+- One project, desktop Chrome (`desktop-chromium`; the site is desktop-first); tests run serially
   (`workers: 1`).
 
-### Phone projects
+### Phone behavior
 
-- `playwright.config.ts` has three projects. `desktop-chromium` runs every spec except
-  `e2e/mobile.spec.ts` (`testIgnore`). `mobile-safari` (`devices['iPhone SE (3rd gen)']`, WebKit,
-  375×667) and `mobile-chrome` (`devices['Pixel 5']` with a 375×727 viewport) run only that file
-  (`testMatch`), so the desktop suite never runs three times. Playwright's plain `iPhone SE`
-  preset is the 320px first-generation phone, so it is not used.
-- Run them with `pnpm test:e2e --project=mobile-safari --project=mobile-chrome`. Install WebKit
-  once locally with `pnpm exec playwright install webkit`; CI installs `chromium webkit`.
-- `e2e/mobile.spec.ts` covers:
-  - **No sideways scroll** (`expectNoSidewaysScroll`): `scrollWidth <= innerWidth` at 375px on the
-    public pages (home, schools, a school's browse page, contact, about, terms, privacy, sign-in,
-    sign-up, a seeded listing) and, signed in, on new and edit listing, messages, a new
-    conversation, a conversation, favorites, my listings, settings and onboarding.
-  - **Signed-out phone menu:** brand, menu button and Sign up inline; the menu holds Home, Browse
-    schools, How it works, FAQ and Sign in, and Sign in reaches `/sign-in`. The in-between width
-    (700px) and desktop are in `e2e/site-header.spec.ts`.
-  - **Photo tiles:** the tile's `touch-action` is not `none`, Remove has a 44px tap area
-    (`expectTapArea`, the hit area's `boundingBox()`), and the hint copy. The mouse drag is in
-    `e2e/listing-form.spec.ts`.
-  - **Typing in a conversation:** the viewport meta has `interactive-widget=resizes-content`;
-    focusing the box sets `data-typing` and hides `[data-site-header]`; a send clears it and
-    leaves the box unfocused; Back to messages while typing returns a headed inbox; resizing to
-    1024px clears it; a failed send (messaging paused after the page loaded) keeps the text,
-    focus and flag; the log stays pinned to the newest message when the viewport shrinks.
-  - **Safety note:** hidden from the first focus of the box for the rest of the visit, shown again
-    when the conversation reopens, and kept when there is no message box (paused user).
-  - **16px fields** (`expectFieldsAtLeast16px`): every visible input, select and textarea (except
-    checkbox, radio, hidden and file) has a computed `font-size` of at least 16px on the browse
-    page with More filters open, `/sign-in` (Clerk), `/sign-up`, `/contact`, and, signed in, new
-    listing, settings, a new conversation and the report dialog. The admin-only school switcher
-    isn't reached.
-  - **44px tap areas** (`expectTapArea`): active-filter chips, Clear area, the Save heart, the
-    Furnished, Private bathroom and amenity checkbox rows, the thread menu, and photo Remove.
-  - **Browse:** Show map / Show list swaps the list and the map pane (or "Map unavailable" without
-    a Mapbox token), and More filters opens without sideways scroll.
-- On WebKit, Clerk's post-sign-in refresh can redirect `/` to the home school before
-  `signInTestUser`'s own visit to `/` finishes. The helper treats that interrupted navigation as
-  the signed-in visit it needed.
-- Emulation does not open a software keyboard or reproduce iOS touch scrolling, so the keyboard,
-  touch drag, Mapbox address search, Clerk and hCaptcha on phones are checked on real devices.
+There are no phone-emulation projects: phone layout and touch behavior are checked on real devices
+(below). Desktop specs still cover the parts that show at desktop width or in a resized window:
+`e2e/site-header.spec.ts` (the phone menu at 375px, the menu up to 1024px, the school tag from
+1280px), `e2e/listing-form.spec.ts` (mouse photo drag), `e2e/browse.spec.ts` (round focus rings,
+tile hover) and `e2e/messaging.spec.ts` (the safety note stays pinned on desktop).
 
 ### Real-phone pass
 
