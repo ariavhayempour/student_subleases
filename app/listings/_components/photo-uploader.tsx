@@ -4,7 +4,8 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -70,7 +71,9 @@ export function PhotoUploader({
   // A stable id keeps dnd-kit's generated aria ids the same on server and client.
   const dndId = useId();
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // A held press starts a touch drag, so a plain swipe over a photo still scrolls the page.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -225,8 +228,8 @@ export function PhotoUploader({
         Add photos
       </Button>
       <p className="text-sm text-ink-2">
-        Up to {MAX_PHOTOS} JPEG, PNG, or WebP photos, 10 MB each. Drag to reorder; the first photo
-        is the cover.
+        Up to {MAX_PHOTOS} JPEG, PNG, or WebP photos, 10 MB each. Drag to reorder (on a phone, press
+        and hold a photo first); the first photo is the cover.
       </p>
       {message && (
         <p role="alert" className="text-sm font-medium text-bad">

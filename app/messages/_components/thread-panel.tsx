@@ -4,6 +4,7 @@ import { actionErrorMessage } from '@/app/_lib/action-message';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useMessaging } from '@/app/_components/messaging-provider';
 import { mergeMessages } from '@/lib/messages';
+import { cn } from '@/lib/utils';
 import type { MessageView } from '@/lib/messaging-options';
 import type { ThreadView } from '@/server/services/messaging-reads';
 import { loadEarlierMessagesAction, markReadAction, sendMessageAction } from '../actions';
@@ -21,6 +22,8 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, startLoading] = useTransition();
   const { refreshUnread, onEvent, onResync } = useMessaging();
+  // On phones the note gives way to the conversation after the first tap in the box.
+  const [noteDismissed, setNoteDismissed] = useState(false);
 
   // The server window slides forward on revalidation; fold it in so seen messages are never dropped.
   if (seenThread !== thread) {
@@ -76,6 +79,17 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
     stick.current = null;
   }, [messages]);
 
+  // Keeps the newest message in view when the log shrinks, e.g. when a phone keyboard opens.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     markRead();
   }, [markRead]);
@@ -116,7 +130,7 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SafetyNote />
+      <SafetyNote className={cn(noteDismissed && 'max-md:hidden')} />
       <div
         ref={scroller}
         role="log"
@@ -149,6 +163,7 @@ export function ThreadPanel({ thread }: { thread: ThreadView }) {
       {thread.composer === 'open' && (
         <MessageComposer
           onSubmit={(body) => sendMessageAction(thread.id, body)}
+          onFocus={() => setNoteDismissed(true)}
           onSent={(message) => {
             if (!addMessages([message], 'bottom')) scrollToBottom();
           }}

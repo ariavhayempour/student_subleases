@@ -35,7 +35,7 @@ export function SortablePhoto({ item, index, onRemove }: SortablePhotoProps) {
     >
       <button
         type="button"
-        className="relative block aspect-[4/3] w-full cursor-grab touch-none bg-surface-2 active:cursor-grabbing"
+        className="relative block aspect-[4/3] w-full cursor-grab bg-surface-2 active:cursor-grabbing"
         aria-label={`Photo ${index + 1}. Drag to reorder.`}
         {...attributes}
         {...listeners}
@@ -55,7 +55,7 @@ export function SortablePhoto({ item, index, onRemove }: SortablePhotoProps) {
           className="absolute right-2 bottom-2 size-6 rounded bg-white/90 p-0.5 text-ink"
         />
       </button>
-      <div className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs text-ink-2">
+      <div className="flex items-center justify-between gap-2 pl-2.5 text-xs text-ink-2">
         <span className={cn(item.state === 'failed' && 'font-semibold text-bad')}>
           {`Photo ${index + 1}`}
           {item.state === 'uploading' && ' · Uploading…'}
@@ -63,7 +63,7 @@ export function SortablePhoto({ item, index, onRemove }: SortablePhotoProps) {
         </span>
         <button
           type="button"
-          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-bad"
+          className="inline-flex h-11 items-center gap-1 px-2.5 font-semibold text-ink hover:text-bad"
           onClick={() => onRemove(item.key)}
         >
           <X aria-hidden="true" className="size-3.5" />

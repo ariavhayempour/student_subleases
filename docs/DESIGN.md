@@ -293,7 +293,7 @@ The page is a vertical stack: aluminum header (64px), the board band, the white 
 
 The landing alternates cork sections (72px to 104px vertical padding) holding one pinned heading sheet each, then an aluminum strip, the cinderblock wall, a plain warm-white FAQ, and a final cork flyer. Packing tape always runs wider than the viewport (106% to 112%) at a slight angle so its ends leave the frame.
 
-Desktop-first and responsive to phone width: tilts flatten to 0deg below `sm`, header nav collapses to a menu below `md`, the board-band aside hides below `lg`, and Messages becomes icon-only on phones. Admin is desktop-only with its own ink sidebar.
+Desktop-first and responsive to phone width: tilts flatten to 0deg below `sm`, header nav collapses to a menu below `lg` (the full row of links only fits from about 880px), the board-band aside hides below `lg`, and Messages becomes icon-only on phones. Admin is desktop-only with its own ink sidebar.
 
 ### Named Rules
 **The Board and the Sheet Rule.** Cork, pins, tape, and tilt belong to the board: landing sections and the title band at the top of each page (including a pinned aside note in that band). Inside the white working sheet there is no cork, no pin, and no rotation.
@@ -348,9 +348,11 @@ Firm, flat, and bold (700 weight), with a 1px press-down on active.
 - **Focus:** border turns school color with a 3px translucent school ring.
 - **Native selects:** the same box with a drawn Walnut chevron.
 - **Error / Disabled:** red border and ring; disabled at half opacity.
+- **Phones:** field text is at least 16px below `md` (`text-base md:text-sm`, or `md:text-[15px]` for the message box), so iOS Safari never zooms in on focus. The shared `Input` already does this; Clerk's fields follow it through `appearance.elements` (`formFieldInput`, `otpCodeFieldInput`). The box keeps its height.
 
 ### Navigation
-- **Header:** brushed aluminum, 64px, on every page. Left, the push-pin wordmark in Bricolage 800 with a small school-color name tag on wide screens. Right, Hanken 14.5px semibold ink links that brighten on hover; the current page goes extra-bold with a 4px school-color bar along its bottom edge. Post a listing is the ink button; the account avatar is a school-color initials disc.
+- **Header:** brushed aluminum, 64px, on every page. Left, the push-pin wordmark in Bricolage 800 with a small school-color name tag from `xl` (1280px; below that the full row of links leaves no room for it). Right, Hanken 14.5px semibold ink links that brighten on hover; the current page goes extra-bold with a 4px school-color bar along its bottom edge. Post a listing is the ink button; the account avatar is a school-color initials disc.
+- **Header below `lg`:** below `sm` the header holds the brand, an icon-only menu button (40px, 18px icon, accessible name "Menu") and one action. Signed out, the action is Sign up and the menu holds Home, Browse schools, How it works, FAQ and Sign in; from `sm` to `lg`, FAQ and Sign in sit inline and leave the menu. Signed in, the menu holds Post a listing and the existing links, next to Messages and the account avatar; from `md`, Post a listing is the inline ink button and leaves the menu. The menu is gone from `lg` up, where every link is inline. Nothing in the menu is ever repeated inline.
 - **Footer:** the matching aluminum strip with semibold ink links; hidden on Messages.
 - **Admin:** an ink sidebar of its own; fonts and colors from this system, no board materials.
 
@@ -368,6 +370,7 @@ A twelve-month axis of three four-month blocks. Tiles show a 6px compact bar; th
 
 ### Messages
 Sent bubbles are school color with on-school text; received bubbles are Oat with a Rule border. The messages page uses a slim cork band with a small pinned title.
+While typing on a phone the site header hides, so the conversation fills the area above the keyboard; it returns when the box loses focus or a message is sent.
 
 ## Do's and Don'ts
 
@@ -379,6 +382,7 @@ Sent bubbles are school color with on-school text; received bubbles are Oat with
 - **Do** draw cork with its granule texture and paper with the paper-on-cork shadow.
 - **Do** label sample content as a sample, in a tag.
 - **Do** switch all motion off under reduced motion; the tape becomes a static row.
+- **Do** give every tap target at least 44×44px below `md`. Grow the hit area, not the control: the button or link takes `max-md:min-h-11` (or `size-11`) and the visible pill, circle or square moves onto an inner span at its old size, and the focusable element keeps the control's corner radius so its focus ring still follows the shape; a negative margin keeps its row from growing where the mockup says nothing moves (Clear area, the thread menu). Lists whose targets would overlap get taller rows instead: active-filter chips sit in 44px rows, and the More filters checkboxes are 44px rows in two columns below `sm`.
 
 ### Don't:
 - **Don't** put cork, a pin, or a rotation inside the working sheet.

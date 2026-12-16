@@ -471,3 +471,11 @@
 .listing-popup .mapboxgl-popup-close-button:hover {
   background-color: var(--color-surface-2);
 }
+
+/* While typing on a phone, the header hides and the messages shell fills the area above the keyboard. */
+html[data-typing] [data-site-header] {
+  display: none;
+}
+html[data-typing] [data-messages-shell] {
+  height: var(--typing-h, 100dvh);
+}

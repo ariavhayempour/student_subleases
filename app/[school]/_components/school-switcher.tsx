@@ -19,7 +19,7 @@ export function SchoolSwitcher({ current, schools }: SchoolSwitcherProps) {
         id={id}
         value={current}
         onChange={(event) => router.push(`/${event.target.value}`)}
-        className="h-9 w-full min-w-48 cursor-pointer rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 text-sm font-semibold text-ink outline-none hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20"
+        className="h-9 w-full min-w-48 cursor-pointer rounded-[5px] border-[1.5px] border-line-2 bg-white px-3 text-base font-semibold text-ink outline-none md:text-sm hover:border-ink-3 focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20"
       >
         {schools.map((school) => (
           <option key={school.slug} value={school.slug}>

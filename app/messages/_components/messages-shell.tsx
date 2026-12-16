@@ -5,14 +5,16 @@ import { AppLink } from '@/app/_components/app-link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useTypingViewport } from './typing-state';
 
 type MessagesShellProps = { inbox: ReactNode; children: ReactNode };
 
 // Sized to the viewport under the 64px header and its 1px rule, so only the panes scroll.
 export function MessagesShell({ inbox, children }: MessagesShellProps) {
   const inThread = useSelectedLayoutSegment() !== null;
+  useTypingViewport();
   return (
-    <main className="flex h-[calc(100dvh-4rem-1px)] w-full flex-col">
+    <main data-messages-shell className="flex h-[calc(100dvh-4rem-1px)] w-full flex-col">
       <section className="cork shrink-0 py-3.5 max-md:hidden">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="paper inline-block px-[22px] pt-3.5 pb-3 [--r:-0.4deg]">

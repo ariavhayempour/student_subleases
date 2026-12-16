@@ -197,3 +197,47 @@ assets do not.
   specs.
 - One project, desktop Chrome (`desktop-chromium`; the site is desktop-first); tests run serially
   (`workers: 1`).
+
+### Phone behavior
+
+There are no phone-emulation projects: phone layout and touch behavior are checked on real devices
+(below). Desktop specs still cover the parts that show at desktop width or in a resized window:
+`e2e/site-header.spec.ts` (the phone menu at 375px, the menu up to 1024px, the school tag from
+1280px), `e2e/listing-form.spec.ts` (mouse photo drag), `e2e/browse.spec.ts` (round focus rings,
+tile hover) and `e2e/messaging.spec.ts` (the safety note stays pinned on desktop).
+
+### Real-phone pass
+
+Run on a real iPhone (Safari) and a real Android phone (Chrome) against the branch's Vercel
+preview deploy. Emulation can't open a software keyboard, hold-to-drag, or show Mapbox, Clerk and
+hCaptcha as a phone renders them, so these steps are checked by hand.
+
+- **Browse** (`/<school>`):
+  - Show map / Show list switch views; More filters opens, scrolls, and applies.
+  - Tap a pin: the popup fits on screen and its close button works.
+  - Pan the map: "Search this area" appears top center and does not overlap the zoom or recenter
+    buttons; tapping it then Clear area works.
+  - Tap a field (search, Sort by, a filter select): the page does not zoom.
+- **Messages** (open a conversation, then a new one from a listing's Message host):
+  - Tap the message box: the keyboard opens, the site header hides, and the box, Back to
+    messages, the thread header and the newest message stay visible.
+  - Send: the message appears and the keyboard closes (expected).
+  - Tap Back to messages while typing: the inbox opens with the header.
+  - The safety note shows on open, hides from the first tap in the box, and shows again when the
+    conversation is reopened.
+- **Listing form** (`/listings/new`, then edit):
+  - Add photos from the camera roll.
+  - A swipe that starts on a photo scrolls the page; press and hold lifts it, and a drag reorders.
+  - Drag a photo into first place: it becomes the cover. Remove a photo.
+  - The Mapbox address search dropdown fits at 375px and selecting an address works.
+  - Android: with the keyboard open, every field stays reachable (the page shrinks site-wide).
+- **Sign-up and onboarding:**
+  - The Clerk sign-up and sign-in forms and the school picker fit; tapping a field does not zoom.
+  - `/contact`: the hCaptcha fits and the form sends; on Android the page still works with the
+    keyboard open.
+
+Results (fill in; link a fix or a follow-up issue for every defect):
+
+| Date | Device | Browser | Flow | Pass or defect | Fix or issue |
+| ---- | ------ | ------- | ---- | -------------- | ------------ |
+|      |        |         |      |                |              |

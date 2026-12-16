@@ -18,8 +18,10 @@ type FavoriteButtonProps = {
 
 const baseClass =
   'inline-flex cursor-pointer items-center justify-center gap-2 text-sm font-bold text-ink transition-colors disabled:opacity-60';
-const iconClass =
-  'size-9 rounded-full bg-white/95 shadow-[0_2px_6px_rgb(0_0_0/0.18)] hover:bg-white';
+// The button is the 44px phone tap area; the visible circle is the inner span.
+const iconClass = 'group/heart size-9 rounded-full max-md:size-11';
+const circleClass =
+  'grid size-9 place-items-center rounded-full bg-white/95 shadow-[0_2px_6px_rgb(0_0_0/0.18)] transition-colors group-hover/heart:bg-white';
 // The labeled variant matches the outline button it sits beside on the listing page.
 const textClass =
   'h-12 w-full rounded-[5px] border-[1.5px] border-line-2 bg-white px-5 text-[15px] hover:border-ink-3 hover:bg-surface-2';
@@ -36,12 +38,13 @@ export function FavoriteButton({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const buttonClass = cn(baseClass, withText ? textClass : iconClass);
-  const icon = (
+  const heart = (
     <Heart
       aria-hidden
       className={cn(withText ? 'size-4' : 'size-[18px]', favorited && 'fill-school text-school')}
     />
   );
+  const icon = withText ? heart : <span className={circleClass}>{heart}</span>;
   const label = favorited ? `Remove “${listingTitle}” from saved` : `Save “${listingTitle}”`;
   const text = withText && <span>{favorited ? 'Saved' : 'Save'}</span>;
 

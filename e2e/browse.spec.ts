@@ -168,6 +168,35 @@ test('tabbing to a listing card highlights its map pin', async ({ page }) => {
 const mapPane = (page: Page): Locator =>
   page.locator('.mapboxgl-map').or(page.getByText('Map unavailable'));
 
+test('round browse controls keep round focus rings', async ({ page }) => {
+  await seedBrowseListings([{ title: 'Zebracorn round studio', rentCents: 90_000 }]);
+  await page.goto(`${SCOPE}&bbox=${BROWSE_BBOX}`);
+  // The focus outline follows the focused element's radius, so the focusable element must be round.
+  const radius = (locator: Locator) =>
+    locator.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+  const chip = page.getByRole('list', { name: 'Active filters' }).getByRole('link').first();
+  expect(await radius(chip)).not.toBe('0px');
+  expect(await radius(page.getByRole('button', { name: 'Clear area' }))).not.toBe('0px');
+  const heart = page.getByRole('button', { name: 'Save “Zebracorn round studio”' });
+  expect(await radius(heart)).not.toBe('0px');
+});
+
+test('hovering a tile leaves its heart alone until the heart is hovered', async ({ page }) => {
+  await seedBrowseListings([{ title: 'Zebracorn hover studio', rentCents: 90_000 }]);
+  await page.goto(SCOPE);
+  const tile = page.getByRole('article').filter({ hasText: 'Zebracorn hover studio' });
+  const heart = tile.getByRole('button', { name: 'Save “Zebracorn hover studio”' });
+  const circle = heart.locator('span').first();
+  const background = () => circle.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const resting = await background();
+
+  await tile.hover({ position: { x: 12, y: 12 } });
+  await page.waitForTimeout(400);
+  expect(await background()).toBe(resting);
+  await heart.hover();
+  await expect.poll(background).not.toBe(resting);
+});
+
 test('the desktop map stays mounted when the window narrows to phone width', async ({ page }) => {
   await seedBrowseListings([{ title: 'Zebracorn resize studio', rentCents: 90_000 }]);
   await page.goto(SCOPE);

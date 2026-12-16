@@ -21,7 +21,7 @@ export function HeaderBrand() {
         {APP_NAME}
       </span>
       {school && (
-        <span className="hidden rounded-[3px] bg-school px-1.5 pt-[3px] pb-[2px] font-display text-[12px] font-extrabold tracking-[0.06em] text-on-school uppercase lg:inline">
+        <span className="hidden rounded-[3px] bg-school px-1.5 pt-[3px] pb-[2px] font-display text-[12px] font-extrabold tracking-[0.06em] text-on-school uppercase xl:inline">
           {school.shortName}
         </span>
       )}

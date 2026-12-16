@@ -33,7 +33,7 @@ export async function seedListing(
   userId: string,
   schoolSlug: string,
   title: string,
-  options: { withPhoto?: boolean } = {},
+  options: { withPhoto?: boolean; extraPhotos?: number } = {},
 ): Promise<string> {
   const sql = connect();
   try {
@@ -55,6 +55,11 @@ export async function seedListing(
       await sql`
         insert into listing_photos (listing_id, storage_path, position)
         values (${row.id}, 'e2e/placeholder', 0)`;
+      for (let position = 1; position <= (options.extraPhotos ?? 0); position++) {
+        await sql`
+          insert into listing_photos (listing_id, storage_path, position)
+          values (${row.id}, ${`e2e/placeholder-${position}`}, ${position})`;
+      }
     }
     return row.id;
   } finally {

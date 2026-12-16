@@ -15,21 +15,24 @@ const signedOutLink =
 // The board's aluminum frame: brand left, navigation and account right.
 export function SiteHeader() {
   return (
-    <header className="alu relative z-30 border-b border-alu-edge shadow-[0_6px_10px_-6px_rgb(40_20_5/0.45)]">
+    <header
+      data-site-header
+      className="alu relative z-30 border-b border-alu-edge shadow-[0_6px_10px_-6px_rgb(40_20_5/0.45)]"
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-5 sm:px-6 lg:px-8">
         <HeaderBrand />
         <Show when="signed-out">
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Account">
-            <AppLink href="/" className={`${signedOutLink} hidden md:flex`}>
+            <AppLink href="/" className={`${signedOutLink} hidden lg:flex`}>
               Home
             </AppLink>
-            <AppLink href="/schools" className={`${signedOutLink} hidden md:flex`}>
+            <AppLink href="/schools" className={`${signedOutLink} hidden lg:flex`}>
               Browse schools
             </AppLink>
-            <AppLink href="/about" className={`${signedOutLink} hidden md:flex`}>
+            <AppLink href="/about" className={`${signedOutLink} hidden lg:flex`}>
               How it works
             </AppLink>
-            <AppLink href="/#faq" className={signedOutLink}>
+            <AppLink href="/#faq" className={`${signedOutLink} hidden sm:flex`}>
               FAQ
             </AppLink>
             <SignInButton>
@@ -37,6 +40,20 @@ export function SiteHeader() {
                 Sign in
               </button>
             </SignInButton>
+            <SiteHeaderMenu className="lg:hidden">
+              <AppLink href="/">Home</AppLink>
+              <AppLink href="/schools">Browse schools</AppLink>
+              <AppLink href="/about">How it works</AppLink>
+              <AppLink href="/#faq" className="sm:hidden">
+                FAQ
+              </AppLink>
+              <hr className="my-1 border-line sm:hidden" />
+              <SignInButton>
+                <button type="button" className="sm:hidden">
+                  Sign in
+                </button>
+              </SignInButton>
+            </SiteHeaderMenu>
             <SignUpButton>
               <Button variant="ink" className="ml-1 h-10 px-3.5 sm:h-[42px] sm:px-4">
                 <span className="sm:hidden">Sign up</span>
@@ -47,7 +64,7 @@ export function SiteHeader() {
         </Show>
         <Show when="signed-in">
           <nav className="flex h-full items-stretch gap-0.5" aria-label="Main">
-            <div className="hidden items-stretch md:flex">
+            <div className="hidden items-stretch lg:flex">
               <HeaderNavLinks />
               <AdminNavLink className={HEADER_LINK} />
             </div>
@@ -59,8 +76,10 @@ export function SiteHeader() {
                   Post a listing
                 </AppLink>
               </Button>
-              <SiteHeaderMenu className="md:hidden">
-                <AppLink href="/listings/new">Post a listing</AppLink>
+              <SiteHeaderMenu className="lg:hidden">
+                <AppLink href="/listings/new" className="md:hidden">
+                  Post a listing
+                </AppLink>
                 <HeaderNavLinks variant="menu" />
                 <AdminNavLink className="flex items-center gap-1.5 text-ink" />
               </SiteHeaderMenu>

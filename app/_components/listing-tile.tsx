@@ -94,7 +94,7 @@ export function ListingTile({
         listingTitle={card.title}
         initialFavorited={card.isFavorited}
         signedIn={signedIn}
-        className="absolute top-2.5 right-2.5"
+        className="absolute top-2.5 right-2.5 max-md:top-1.5 max-md:right-1.5"
       />
     </article>
   );

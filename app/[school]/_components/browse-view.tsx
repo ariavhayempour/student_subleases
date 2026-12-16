@@ -74,11 +74,13 @@ export function BrowseView({
             Showing listings in the map area
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-[13px] font-semibold text-school-link ring-1 ring-line-2"
+              className="inline-flex items-center rounded-full max-md:-my-2 max-md:min-h-11"
               onClick={clearArea}
             >
-              <X aria-hidden="true" className="size-3.5" />
-              Clear area
+              <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-[13px] font-semibold text-school-link ring-1 ring-line-2">
+                <X aria-hidden="true" className="size-3.5" />
+                Clear area
+              </span>
             </button>
           </p>
         )}
