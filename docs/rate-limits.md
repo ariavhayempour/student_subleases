@@ -87,6 +87,11 @@ Browser-side keys can't be protected by server code, because anyone can copy the
   **Log** mode (counts, never blocks). After reviewing the logs, switch it to the default 429
   action (see `launch-checklist.md`). Manage it with `vercel firewall rules …` or the dashboard
   (Firewall → Configure); changes are staged until published.
+- **Vercel Firewall:** custom rule `Block scanner paths` (`rule_block_scanner_paths_3GeH80`): denies
+  (403) paths that end in `.php`, contain `/wp-`, or contain `/.` (dotfiles such as `/.env`), so
+  vulnerability scanners never start a function. `/_next/` is exempt from all three, and
+  `/.well-known` from the dotfile check. Published on 2026-12-22. A new route or public file that
+  matches one of these patterns would be blocked, so change the rule first.
 - **Web3Forms (contact form):** hCaptcha, enforced by Web3Forms once enabled in its dashboard, plus
   a 60-second browser cooldown. See `site-pages.md`.
 - **Mapbox:** the public token is used straight from the browser, so the protection is a

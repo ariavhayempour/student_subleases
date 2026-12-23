@@ -39,8 +39,8 @@ Signed-in non-admins are redirected to their home school's browse page. Admins g
   results mount with a remembered count above the first page (Back from a listing, or a reload),
   they fetch the missing cards through the same action in one request (`limit` = the remembered
   count minus the first page, at most `MAX_LOAD_CARDS`, ten pages), so a return costs one
-  rate-limit unit; on a failure they keep the first page. Then they save the count actually
-  shown. The
+  rate-limit unit; on a failure they keep the first page and show the same inline alert as a failed
+  "Load more", whose button continues from there. Then they save the count actually shown. The
   remembered height is reserved as a `min-height` before the fetch so the browser's own scroll
   restoration on Back lands at the old position; no scroll code is involved. On a reload the
   cards come back but the scroll position may not. Blocked storage means no restore.
@@ -133,7 +133,6 @@ Known gaps, left for after launch:
 - Performance: the pin payload carries title and cover for up to 500 pins; the `bbox` filter
   casts to `geometry`, so it cannot use the `geography` GiST index; toggling a heart may re-run
   the browse queries.
-- Load-more restore: a failed restore is silent (the list just stops at what loaded).
 - Small browse behaviours: owners see no Save button on their own listing's page; a keyword
   made only of stop words matches nothing; no "Search this area" prompt appears after a cluster
   zoom; how "More filters" opens and closes across searches is not settled; Back/Forward do not

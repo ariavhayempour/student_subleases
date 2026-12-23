@@ -226,6 +226,9 @@ Any other starting state gives `Conflict`, "This listing's review status changed
   gives the latest 200 for `/admin/audit`.
 - `/admin/audit` is a plain list of the latest 200 audit rows, newest first, with no filters or
   paging.
+- **Deleted targets are not linked.** `listAuditLog` sets `targetExists`; the audit table shows a
+  listing or user that no longer exists as plain text, because its admin page would be a 404. The
+  `deleted_listing` snapshot (title, owner, school) is the record of a deleted listing.
 
 ## Stats
 
@@ -305,14 +308,3 @@ as approved.
   covered by service tests and review, not browser tests. Listings are seeded by SQL; approval
   goes through the admin UI (see `testing.md`).
 - **Trial stats are computed on request** from stored data; there is no cache.
-
-## Known issues
-
-- **Audit rows of a deleted target link to a 404.**
-  - A deleted listing: rows that target the listing (approve, reject, hide, unhide, auto-hide)
-    keep linking to `/admin/listings/[id]`; only the `deleted_listing` row itself is unlinked.
-    `resolved_report` rows target the report, which still exists. The `deleted_listing` snapshot
-    (title, owner, school) is the record.
-  - A deleted user: `banned_user` and `unbanned_user` rows link to `/admin/users/[id]`, which is
-    gone once the account is deleted.
-  - Deferred.

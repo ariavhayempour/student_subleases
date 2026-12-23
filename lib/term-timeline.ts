@@ -18,6 +18,16 @@ export function todayIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+// Months count equally, matching the equal-width month and block columns the bar is drawn over.
+function axisPct(time: number, start: Date): number {
+  const date = new Date(time);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const months = (year - start.getUTCFullYear()) * 12 + month - start.getUTCMonth();
+  return ((months + (date.getUTCDate() - 1) / daysInMonth) / 12) * 100;
+}
+
 // Places a stay on a twelve-month axis; give every card the same axisStart so ranges compare.
 export function termTimeline(
   availableFrom: string,
@@ -26,18 +36,19 @@ export function termTimeline(
 ): TermTimeline {
   const axis = utc(axisStart);
   const startMonth = Math.floor(axis.getUTCMonth() / 4) * 4;
-  const start = Date.UTC(axis.getUTCFullYear(), startMonth, 1);
-  const end = Date.UTC(axis.getUTCFullYear() + 1, startMonth, 1);
-  const span = end - start;
+  const monthStart = (offset: number) => Date.UTC(axis.getUTCFullYear(), startMonth + offset, 1);
+  const start = monthStart(0);
+  const end = monthStart(12);
   const from = Math.min(Math.max(utc(availableFrom).getTime(), start), end - DAY_MS);
   const stayEnd = Math.min(Math.max(utc(availableTo).getTime() + DAY_MS, from + DAY_MS), end);
-  const leftPct = ((from - start) / span) * 100;
-  const widthPct = Math.min(Math.max(((stayEnd - from) / span) * 100, 1.5), 100 - leftPct);
+  const leftPct = axisPct(from, new Date(start));
+  const stayPct = axisPct(stayEnd, new Date(start)) - leftPct;
+  const widthPct = Math.min(Math.max(stayPct, 1.5), 100 - leftPct);
   const months = Array.from({ length: 12 }, (_, i) => MONTHS[(startMonth + i) % 12]);
   const blocks = [0, 1, 2].map((i) => {
-    const blockStart = start + (span / 3) * i;
-    const blockEnd = start + (span / 3) * (i + 1);
-    const year = String(new Date(blockStart + DAY_MS).getUTCFullYear()).slice(2);
+    const blockStart = monthStart(i * 4);
+    const blockEnd = monthStart((i + 1) * 4);
+    const year = String(new Date(blockStart).getUTCFullYear()).slice(2);
     return {
       label: `${months[i * 4]}–${months[i * 4 + 3]} ’${year}`,
       active: from < blockEnd && stayEnd > blockStart,
