@@ -1,5 +1,5 @@
 import { setupClerkTestingToken } from '@clerk/testing/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { BROWSE_BBOX, removeBrowseHost, seedBrowseListings } from './helpers/browse';
 import { prepareHost } from './helpers/listings';
 import { fillRateLimit, resetRateLimits } from './helpers/rate-limits';
@@ -99,6 +99,29 @@ test('going back from a listing restores the loaded cards', async ({ page }) => 
   await page.goBack();
   await expect(page).toHaveURL(SCOPE);
   await expect(page.getByRole('article')).toHaveCount(25);
+});
+
+test('a failed restore says so, and "Load more" continues from there', async ({ page }) => {
+  await seedBrowseListings(studios);
+  await page.goto(SCOPE);
+  await page.getByRole('button', { name: 'Load more' }).click();
+  await expect(page.getByRole('article')).toHaveCount(25);
+  await page.getByRole('link', { name: /Zebracorn studio 25/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Zebracorn studio 25' })).toBeVisible();
+
+  // Only server actions are POSTs here, so the page itself still loads.
+  const failActions = (route: Route) =>
+    route.request().method() === 'POST' ? route.abort() : route.fallback();
+  await page.route('**/uw-madison?*', failActions);
+  await page.goBack();
+  await expect(page).toHaveURL(SCOPE);
+  await expect(page.getByText('Could not load more listings. Try again.')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(24);
+
+  await page.unroute('**/uw-madison?*', failActions);
+  await page.getByRole('button', { name: 'Load more' }).click();
+  await expect(page.getByRole('article')).toHaveCount(25);
+  await expect(page.getByText('Could not load more listings. Try again.')).toHaveCount(0);
 });
 
 test('a signed-in student saves a listing and unsaves it from Saved', async ({ page }) => {

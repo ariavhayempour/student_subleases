@@ -88,6 +88,8 @@ export function BrowseResults({
         if (result?.ok) {
           shown = appendNew(shown, result.data.cards);
           offset = result.data.nextOffset;
+        } else {
+          setError(result ? result.error.message : LOAD_ERROR);
         }
       }
       // Always a new array, so the effect below settles the list even when nothing was added.
