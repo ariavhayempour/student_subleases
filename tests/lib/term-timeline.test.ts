@@ -21,6 +21,29 @@ describe('termTimeline', () => {
     expect(spring.leftPct).toBeLessThan(summer.leftPct);
   });
 
+  it.each([
+    ['2025-06-01', ['May–Aug ’25', 'Sep–Dec ’25', 'Jan–Apr ’26']],
+    ['2026-06-01', ['May–Aug ’26', 'Sep–Dec ’26', 'Jan–Apr ’27']],
+    ['2028-06-01', ['May–Aug ’28', 'Sep–Dec ’28', 'Jan–Apr ’29']],
+  ])('labels the block after New Year with the next year (axis from %s)', (axis, labels) => {
+    expect(termTimeline(axis, axis).blocks.map((b) => b.label)).toEqual(labels);
+  });
+
+  it.each([
+    ['2027-01-01', '2027-04-30', [true, false, false]],
+    ['2027-05-01', '2027-08-31', [false, true, false]],
+    ['2027-09-01', '2027-12-31', [false, false, true]],
+  ])('a stay from %s to %s is active only in its own block', (from, to, active) => {
+    expect(termTimeline(from, to, '2027-01-01').blocks.map((b) => b.active)).toEqual(active);
+  });
+
+  it('lines the bar up with the equal-width blocks and months it is drawn over', () => {
+    const summer = termTimeline('2027-05-01', '2027-08-31', '2027-01-01');
+    expect(summer.leftPct).toBeCloseTo(100 / 3, 5);
+    expect(summer.widthPct).toBeCloseTo(100 / 3, 5);
+    expect(termTimeline('2027-02-01', '2027-02-28', '2027-01-01').leftPct).toBeCloseTo(100 / 12, 5);
+  });
+
   it('sizes the bar to the stay', () => {
     const t = termTimeline('2027-01-01', '2027-04-30');
     expect(t.leftPct).toBe(0);
