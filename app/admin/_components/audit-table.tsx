@@ -2,7 +2,7 @@ import { AppLink } from '@/app/_components/app-link';
 import { LocalTime } from '@/app/_components/local-time';
 import { ACTION_LABELS, summarizeSnapshot } from '@/lib/audit-labels';
 import { auditActorLabel } from '@/lib/moderation-options';
-import type { AuditEntry } from '@/server/services/audit';
+import type { AuditLogEntry } from '@/server/services/audit';
 import { Empty, LINK, TABLE, TD, TH } from './admin-ui';
 
 const TARGET_PATHS: Record<string, string> = {
@@ -12,11 +12,11 @@ const TARGET_PATHS: Record<string, string> = {
   conversation: '/admin/conversations',
 };
 
-function AuditTargetLink({ entry }: { entry: AuditEntry }) {
+function AuditTargetLink({ entry }: { entry: AuditLogEntry }) {
   const base = TARGET_PATHS[entry.targetType];
   const label = `${entry.targetType} ${entry.targetId.slice(0, 8)}`;
-  // A deleted listing has no page left to open.
-  if (!base || entry.action === 'deleted_listing') return <span>{label}</span>;
+  // A deleted listing or user has no page left to open.
+  if (!base || !entry.targetExists) return <span>{label}</span>;
   return (
     <AppLink href={`${base}/${entry.targetId}`} className={LINK}>
       {label}
@@ -24,7 +24,7 @@ function AuditTargetLink({ entry }: { entry: AuditEntry }) {
   );
 }
 
-export function AuditTable({ entries }: { entries: AuditEntry[] }) {
+export function AuditTable({ entries }: { entries: AuditLogEntry[] }) {
   if (entries.length === 0) return <Empty />;
   return (
     <table className={TABLE}>
